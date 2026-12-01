@@ -6,7 +6,7 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.8.28
+// @version            2026.12.2
 // @description        六合一元数据提取器 — 支持 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自动识别页面并提取完整元数据（名称、开发者、价格、评分、截图、语言、成就、DLC 等），生成 Apple 风格浮动面板、Canvas 分享卡片（含 QR 码），支持一键复制、中英翻译、深浅主题切换。各平台独立 IIFE 作用域，按域名自动路由，互不干扰。
 // @description:en     All-in-one metadata extractor for Steam, Google Play, App Store, TestFlight, Epic Games & GitHub. Auto-detects pages and extracts full metadata (name, developer, price, ratings, screenshots, languages, achievements, DLC, etc.), generates Apple-style floating panel, Canvas share card with QR code, one-click copy, CN/EN translation, and dark/light theme toggle. Each platform runs in its own isolated IIFE scope with hostname-based routing.
 // @description:zh-TW  六合一元數據提取器 — 支援 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自動識別頁面並提取完整元數據（名稱、開發者、價格、評分、截圖、語言、成就、DLC 等），生成 Apple 風格浮動面板、Canvas 分享卡片（含 QR 碼），支援一鍵複製、中英翻譯、深淺主題切換。各平台獨立 IIFE 作用域，按域名自動路由，互不干擾。
@@ -413,15 +413,17 @@ const OmniExporter = (function () {
     .footer { gap: 8px; }
     /* 让格式切换与复制按钮直接参与页脚弹性布局：上面一排次操作，下面一整条主操作 */
     .copy-group { display: contents; }
+    /* 格式切换：一颗玻璃胶囊，选中的那格是染色玻璃（prominent） */
     .fmt-toggle {
       display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px;
-      padding: 3px; border: 1px solid var(--line);
-      border-radius: var(--r-btn); background: var(--field);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+      padding: 3px; border: 0;
+      border-radius: var(--r-btn); background: var(--glass-2);
+      box-shadow: var(--rim-2);
+      backdrop-filter: var(--glass-blur-sm); -webkit-backdrop-filter: var(--glass-blur-sm);
     }
     .fmt-btn {
       border: 0; background: transparent; color: var(--ink-sub);
-      height: 38px; padding: 0 9px; border-radius: 9px; cursor: pointer;
+      height: 38px; padding: 0 10px; border-radius: var(--r-btn); cursor: pointer;
       font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: .01em; line-height: 1;
       transition: color .18s ease, background-color .18s ease, box-shadow .18s ease;
     }
@@ -429,9 +431,9 @@ const OmniExporter = (function () {
     .fmt-btn.active {
       background: linear-gradient(180deg, var(--accent), var(--accent-2));
       color: var(--accent-on);
-      box-shadow: 0 6px 14px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.28);
+      box-shadow: 0 6px 14px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.50), inset 0 -1px 0 rgba(0,0,0,.08);
     }
-    .fmt-btn:not(.active):hover { background: var(--card-bg-hi); color: var(--ink); }
+    .fmt-btn:not(.active):hover { background: var(--glass-3); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
   `;
 
   const getFmt = () => (typeof GM_getValue === 'function') ? GM_getValue('omni_export_format', 'text') : 'text';
@@ -612,25 +614,47 @@ const OmniConfig = (function () {
           }
           * { box-sizing: border-box; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
+          /* 齿轮：一颗小玻璃珠，强调色图标 + 镜面边，任何底色上都立得住 */
           .fab {
-            position: fixed; left: 24px; bottom: 22px; width: 48px; height: 48px; padding: 0;
-            border: 0; border-radius: 50%; cursor: pointer;
-            background: linear-gradient(180deg, var(--accent), var(--accent-2)); color: #FFFFFF; font-size: 18px; line-height: 1;
-            box-shadow: 0 14px 30px -10px rgba(0,122,255,.62), 0 4px 10px -4px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.42);
-            transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+            position: fixed; left: 24px; bottom: 22px; width: 50px; height: 50px; padding: 0;
+            border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+            background: linear-gradient(168deg, rgba(255,255,255,.66) 0%, rgba(255,255,255,.34) 52%, rgba(255,255,255,.48) 100%);
+            color: var(--accent); font-size: 19px; line-height: 1;
+            box-shadow: 0 18px 38px -14px rgba(10,16,30,.52), 0 3px 10px -4px rgba(10,16,30,.26),
+                        inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.34),
+                        inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.42);
+            backdrop-filter: blur(20px) saturate(190%) brightness(1.04);
+            -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.04);
+            transition: transform .22s cubic-bezier(.2,.8,.3,1), box-shadow .22s ease, color .22s ease;
             z-index: 2147483647;
           }
-          .fab:hover { filter: brightness(1.07); transform: translateY(-2px) scale(1.04); box-shadow: 0 18px 36px -10px rgba(0,122,255,.70), inset 0 1px 0 rgba(255,255,255,.5); }
-          .fab:active { transform: scale(.96); }
+          @media (prefers-color-scheme: dark) {
+            .fab {
+              background: linear-gradient(168deg, rgba(72,74,84,.72) 0%, rgba(32,33,39,.62) 52%, rgba(48,50,58,.68) 100%);
+              box-shadow: 0 18px 38px -14px rgba(0,0,0,.78), inset 0 1px 0 rgba(255,255,255,.24),
+                          inset 0 -1px 0 rgba(0,0,0,.42), inset 1px 0 0 rgba(255,255,255,.10);
+            }
+          }
+          .fab::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+            background: linear-gradient(150deg, rgba(255,255,255,.98), rgba(255,255,255,.18) 40%, rgba(255,255,255,.06) 66%, rgba(255,255,255,.66));
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+          }
+          .fab:hover { color: var(--accent); transform: translateY(-2px) scale(1.045); box-shadow: 0 22px 44px -14px rgba(10,16,30,.58), 0 0 0 4px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.95); }
+          .fab:active { transform: scale(.955); }
 
           .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.32); backdrop-filter: blur(2px); z-index: 2147483646; }
 
           .panel {
             position: fixed; left: 24px; bottom: 78px; width: 340px; max-height: 78vh; overflow: auto;
             background: var(--panel-bg); color: var(--ink);
-            border: 1px solid var(--line-strong); border-radius: 20px;
-            box-shadow: 0 40px 80px -28px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.75);
-            backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border: 0; border-radius: 24px;
+            box-shadow: 0 40px 84px -28px rgba(10,16,30,.52), 0 10px 26px -16px rgba(10,16,30,.30),
+                        inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.30),
+                        inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.40);
+            backdrop-filter: blur(44px) saturate(200%) brightness(1.04);
+            -webkit-backdrop-filter: blur(44px) saturate(200%) brightness(1.04);
             font-size: 12.5px; z-index: 2147483647;
             animation: cfg-reveal .3s cubic-bezier(.2,.8,.3,1) both;
           }
@@ -824,9 +848,15 @@ else OmniConfig.mount();
 
 
 // ═══════════════════════════════════════════════════════════
-// OmniDesign · Apple 科技感主题（毛玻璃 / 圆角 / 渐进高光）
+// OmniDesign · Liquid Glass 主题（iOS 26 玻璃：折射边、镜面高光、胶囊控件）
 // 六个平台共用一份内核，各平台只声明强调色与专有组件
 // 用法：View.getStyles() { return OmniDesign.css({ accent, accent2, accentDark, accentDark2, extra }); }
+//
+// 对应 SwiftUI 的几件事：
+//   .glassEffect(.regular, in: .rect(cornerRadius:))  → .panel / .metric / .desc-card 的玻璃层 + 镜面边
+//   GlassEffectContainer(spacing:)                   → .metrics 容器统一的内间距与同族圆角
+//   .glassEffect(.regular.tint(accent))              → .sharecard-copy-btn（prominent）
+//   .interactive()                                   → :hover / :active 的镜面移动与轻微形变
 // ═══════════════════════════════════════════════════════════
 const OmniDesign = (function () {
   const CORE = `
@@ -837,66 +867,88 @@ const OmniDesign = (function () {
       --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --serif: var(--sans);
 
-      --ink: #1D1D1F;
-      --ink-sub: #6E6E73;
-      --ink-faint: #A1A1A6;
+      --ink: #12131A;
+      --ink-sub: #565B66;
+      --ink-faint: #8A909C;
 
-      --panel-bg: linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,255,255,.68));
-      --card-bg: rgba(255,255,255,.56);
-      --card-bg-hi: rgba(255,255,255,.82);
+      /* 三层玻璃：面板（大面积、强模糊）、小卡（中等）、胶囊（轻） */
+      /* 玻璃是一层均匀的材质，不做渐变：透底交给 blur，边界交给镜面边和内缘折射带 */
+      --glass-1: rgba(255,255,255,.50);
+      --glass-2: rgba(255,255,255,.42);
+      --glass-3: rgba(255,255,255,.56);
+      /* 内缘折射带：玻璃侧面把四周压暗一圈，边界才显得「厚」 */
+      --glass-thick: inset 0 0 30px -12px rgba(16,24,40,.16), inset 0 0 3px rgba(16,24,40,.06);
+      --glass-blur: blur(44px) saturate(200%) brightness(1.04);
+      --glass-blur-sm: blur(20px) saturate(190%) brightness(1.03);
+
+      /* 镜面边：上亮、下暗、两侧次亮——模拟厚玻璃的边缘折射 */
+      --rim-1: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.34),
+               inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.42);
+      --rim-2: inset 0 1px 0 rgba(255,255,255,.80), inset 0 -1px 0 rgba(255,255,255,.22),
+               inset 1px 0 0 rgba(255,255,255,.42), inset -1px 0 0 rgba(255,255,255,.32);
+
+      --panel-bg: var(--glass-1);
+      --card-bg: var(--glass-2);
+      --card-bg-hi: var(--glass-3);
       --wash: rgba(120,120,128,.08);
       --field: rgba(120,120,128,.10);
 
-      --line: rgba(0,0,0,.07);
+      --line: rgba(18,19,26,.10);
       --rule: var(--line);
-      --line-strong: rgba(0,0,0,.12);
+      --line-strong: rgba(18,19,26,.18);
       --rule-strong: var(--line-strong);
 
       --paper: #FFFFFF;
       --paper-2: #F5F5F7;
 
-      --pos: #248A3D; --pos-soft: rgba(52,199,89,.14);
-      --warn: #B25000; --warn-soft: rgba(255,159,10,.16);
-      --neg: #D70015; --neg-soft: rgba(255,59,48,.14);
-      --info: #0040DD; --info-soft: rgba(0,122,255,.14);
+      --pos: #1E8E3E; --pos-soft: rgba(52,199,89,.16);
+      --warn: #A75B00; --warn-soft: rgba(255,159,10,.18);
+      --neg: #C4211B; --neg-soft: rgba(255,59,48,.16);
+      --info: #0040DD; --info-soft: rgba(0,122,255,.16);
 
-      --r-panel: 22px;
-      --r-card: 14px;
-      --r-btn: 12px;
+      --r-panel: 28px;
+      --r-card: 20px;
+      --r-btn: 999px;
       --r-chip: 999px;
 
-      --sh-panel: 0 40px 80px -28px rgba(0,0,0,.50), 0 8px 24px -12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.85);
-      --sh-card: 0 1px 2px rgba(0,0,0,.05), inset 0 1px 0 rgba(255,255,255,.75);
-      --accent-glow: 0 10px 24px -12px var(--accent);
+      /* 最后那道 1px 极淡墨线是为了「白底页面」：纯白镜面边在白底上看不见，需要一条极弱的轮廓 */
+      --sh-panel: 0 34px 74px -26px rgba(10,16,30,.46), 0 10px 26px -16px rgba(10,16,30,.30),
+                  0 1px 1px rgba(10,16,30,.10), 0 0 0 1px rgba(18,19,26,.06), var(--rim-1);
+      --sh-card: 0 4px 12px -8px rgba(10,16,30,.34), var(--rim-2);
+      --accent-glow: 0 12px 26px -14px var(--accent);
 
-      --accent: #007AFF; --accent-2: #5AC8FA; --accent-on: #FFFFFF;
-      --accent-soft: rgba(0,122,255,.12);
+      --accent: #0A84FF; --accent-2: #5AC8FA; --accent-on: #FFFFFF;
+      --accent-soft: rgba(10,132,255,.14);
     }
 
     :host(.dark) {
       --ink: #F5F5F7;
-      --ink-sub: #A1A1A6;
-      --ink-faint: #6E6E73;
+      --ink-sub: #B4B9C4;
+      --ink-faint: #7C8290;
 
-      --panel-bg: linear-gradient(180deg, rgba(44,44,48,.80), rgba(24,24,26,.76));
-      --card-bg: rgba(255,255,255,.055);
-      --card-bg-hi: rgba(255,255,255,.10);
-      --wash: rgba(255,255,255,.07);
-      --field: rgba(255,255,255,.08);
+      --glass-1: rgba(38,40,46,.64);
+      --glass-2: rgba(50,52,60,.52);
+      --glass-3: rgba(56,58,66,.60);
+      --glass-thick: inset 0 0 30px -12px rgba(0,0,0,.48), inset 0 0 3px rgba(0,0,0,.26);
 
-      --line: rgba(255,255,255,.09);
-      --line-strong: rgba(255,255,255,.16);
+      --rim-1: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.42),
+               inset 1px 0 0 rgba(255,255,255,.10), inset -1px 0 0 rgba(255,255,255,.08);
+      --rim-2: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.32),
+               inset 1px 0 0 rgba(255,255,255,.07), inset -1px 0 0 rgba(255,255,255,.06);
+
+      --line: rgba(255,255,255,.10);
+      --line-strong: rgba(255,255,255,.20);
 
       --paper: #1C1C1E;
       --paper-2: #2C2C2E;
 
-      --pos: #30D158; --pos-soft: rgba(48,209,88,.18);
-      --warn: #FFD60A; --warn-soft: rgba(255,214,10,.16);
-      --neg: #FF6961; --neg-soft: rgba(255,105,97,.16);
-      --info: #64D2FF; --info-soft: rgba(100,210,255,.16);
+      --pos: #30D158; --pos-soft: rgba(48,209,88,.20);
+      --warn: #FFD60A; --warn-soft: rgba(255,214,10,.18);
+      --neg: #FF6961; --neg-soft: rgba(255,105,97,.18);
+      --info: #64D2FF; --info-soft: rgba(100,210,255,.18);
 
-      --sh-panel: 0 40px 90px -30px rgba(0,0,0,.75), 0 2px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
-      --sh-card: 0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+      --sh-panel: 0 34px 80px -26px rgba(0,0,0,.80), 0 2px 10px rgba(0,0,0,.50), 0 0 0 1px rgba(255,255,255,.08), var(--rim-1);
+      --sh-card: 0 4px 12px -8px rgba(0,0,0,.55), var(--rim-2);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -907,58 +959,77 @@ const OmniDesign = (function () {
     /* ── 启动器：玻璃圆钮 ────────────────────────────── */
     .launcher {
       position: fixed; right: 26px; bottom: 26px; z-index: 2147483646;
-      width: 50px; height: 50px; padding: 0; border-radius: 50%;
+      width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
       display: grid; place-items: center; cursor: pointer;
       color: var(--ink);
-      background: var(--panel-bg);
-      border: 1px solid var(--line-strong);
+      background: var(--glass-3);
       box-shadow: var(--sh-panel);
-      backdrop-filter: blur(30px) saturate(180%);
-      -webkit-backdrop-filter: blur(30px) saturate(180%);
-      transition: transform .28s cubic-bezier(.2,.8,.3,1), box-shadow .28s ease, border-color .28s ease;
+      backdrop-filter: var(--glass-blur-sm);
+      -webkit-backdrop-filter: var(--glass-blur-sm);
+      transition: transform .3s cubic-bezier(.2,.8,.3,1), box-shadow .3s ease, background .3s ease;
+      isolation: isolate;
+    }
+    /* 镜面边（真正的 1px 渐变描边，圆角处不会断开） */
+    .launcher::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+      background: linear-gradient(150deg, rgba(255,255,255,.98), rgba(255,255,255,.18) 38%, rgba(255,255,255,.06) 64%, rgba(255,255,255,.72));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
     }
     .launcher::after {
-      content: ''; position: absolute; right: 7px; bottom: 7px; width: 7px; height: 7px;
-      border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent);
-      transition: transform .28s ease;
+      content: ''; position: absolute; right: 8px; bottom: 8px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 0 10px var(--accent);
+      transition: transform .3s ease;
     }
-    .launcher:hover { transform: translateY(-2px) scale(1.03); border-color: var(--accent); box-shadow: var(--sh-panel), 0 0 0 4px var(--accent-soft); }
-    .launcher:hover::after { transform: scale(1.25); }
-    .launcher:active { transform: scale(.96); }
+    .launcher:hover { transform: translateY(-2px) scale(1.035); box-shadow: 0 40px 80px -26px rgba(10,16,30,.50), var(--rim-1), 0 0 0 4px var(--accent-soft); }
+    .launcher:hover::after { transform: scale(1.2); }
+    .launcher:active { transform: scale(.955); }
     .launcher svg { width: 21px; height: 21px; display: block; }
     .launcher[hidden] { display: none !important; }
 
-    /* ── 面板：毛玻璃卡片 ────────────────────────────── */
+    /* ── 面板：一整块厚玻璃 ──────────────────────────── */
     .panel {
       position: fixed; right: 26px; bottom: 26px; z-index: 2147483647;
       width: min(392px, calc(100vw - 32px));
       height: auto; max-height: min(720px, calc(100vh - 32px)); min-height: min(420px, calc(100vh - 32px));
       display: flex; flex-direction: column; overflow: hidden;
       color: var(--ink);
-      background: var(--panel-bg);
-      border: 1px solid var(--line-strong);
+      background: var(--glass-1);
+      border: 0;
       border-radius: var(--r-panel);
-      box-shadow: var(--sh-panel);
-      backdrop-filter: blur(40px) saturate(180%);
-      -webkit-backdrop-filter: blur(40px) saturate(180%);
-      animation: reveal .34s cubic-bezier(.2,.8,.3,1) both;
+      box-shadow: var(--sh-panel), var(--glass-thick);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      animation: reveal .36s cubic-bezier(.2,.8,.3,1) both;
       isolation: isolate;
     }
+    /* 镜面反光：只有白光斜掠，不带任何颜色 —— 避免看起来像「渐变背景」 */
     .panel::before {
       content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
       background:
-        radial-gradient(120% 60% at 12% -10%, var(--accent-soft), transparent 62%),
-        linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 22%);
+        linear-gradient(150deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.12) 22%, rgba(255,255,255,0) 42%),
+        linear-gradient(330deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 34%);
     }
     :host(.dark) .panel::before {
       background:
-        radial-gradient(120% 60% at 12% -10%, var(--accent-soft), transparent 62%),
-        linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 20%);
+        linear-gradient(150deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.04) 22%, rgba(255,255,255,0) 42%),
+        linear-gradient(330deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 34%);
     }
-    .panel > * { position: relative; }
+    /* 镜面边 */
+    .panel::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+      background: linear-gradient(150deg, rgba(255,255,255,1), rgba(255,255,255,.20) 32%, rgba(255,255,255,.04) 58%, rgba(255,255,255,.62) 92%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+    }
+    :host(.dark) .panel::after {
+      background: linear-gradient(150deg, rgba(255,255,255,.46), rgba(255,255,255,.08) 34%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.28) 94%);
+    }
+    .panel > * { position: relative; z-index: 1; }
     .panel[hidden] { display: none !important; }
     @keyframes reveal {
-      from { opacity: 0; transform: translateY(14px) scale(.985); }
+      from { opacity: 0; transform: translateY(16px) scale(.982); backdrop-filter: blur(0px) saturate(120%); }
       to { opacity: 1; transform: none; }
     }
 
@@ -968,25 +1039,24 @@ const OmniDesign = (function () {
       padding: 15px 14px 12px 16px;
       border-bottom: 1px solid var(--line);
     }
-    .topbar::after {
-      content: ''; position: absolute; left: 16px; bottom: -1px; width: 26px; height: 2px;
-      border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    }
     .eyebrow {
       display: flex; align-items: center; gap: 7px; min-width: 0;
-      font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+      font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase;
       color: var(--ink-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .eyebrow svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--accent); }
     .tools { display: flex; gap: 6px; flex: 0 0 auto; }
     .icon-button {
-      width: 30px; height: 30px; padding: 0; display: grid; place-items: center; cursor: pointer;
-      color: var(--ink-sub); background: var(--card-bg);
-      border: 1px solid var(--line); border-radius: 10px;
-      transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .15s ease;
+      width: 32px; height: 32px; padding: 0; display: grid; place-items: center; cursor: pointer;
+      color: var(--ink-sub);
+      background: var(--glass-2); border: 0; border-radius: 50%;
+      box-shadow: var(--sh-card);
+      backdrop-filter: var(--glass-blur-sm);
+      -webkit-backdrop-filter: var(--glass-blur-sm);
+      transition: color .2s ease, transform .16s ease, box-shadow .2s ease;
     }
-    .icon-button:hover { color: var(--accent); background: var(--card-bg-hi); border-color: var(--line-strong); }
-    .icon-button:active { transform: scale(.94); }
+    .icon-button:hover { color: var(--accent); box-shadow: var(--sh-card), 0 0 0 3px var(--accent-soft); }
+    .icon-button:active { transform: scale(.92); }
     .icon-button svg { width: 14px; height: 14px; display: block; }
 
     /* ── 滚动区 ──────────────────────────────────────── */
@@ -1000,16 +1070,16 @@ const OmniDesign = (function () {
     .identity { display: flex; align-items: flex-start; gap: 14px; padding: 16px 2px 14px; }
     .app-icon {
       width: 62px; height: 62px; flex: 0 0 auto; object-fit: cover;
-      border-radius: 17px; border: 1px solid var(--line);
-      box-shadow: 0 8px 20px -12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5);
-      background: var(--card-bg);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px -14px rgba(10,16,30,.60), inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.30);
+      background: var(--glass-3);
     }
     .app-icon[style] {
-      width: 62px !important; height: 62px !important; border-radius: 17px !important;
-      background: linear-gradient(160deg, var(--accent-soft), var(--card-bg)) !important;
+      width: 62px !important; height: 62px !important; border-radius: 18px !important;
+      background: linear-gradient(160deg, var(--accent-soft), rgba(255,255,255,.42)) !important;
       color: var(--accent) !important;
       font-family: var(--sans) !important; font-size: 25px !important; font-weight: 700 !important;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.5) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.65) !important;
     }
     h1 {
       margin: 0; font-family: var(--sans); font-size: 21px; font-weight: 700;
@@ -1019,32 +1089,35 @@ const OmniDesign = (function () {
     .developer, .owner { margin-top: 3px; font-size: 12.5px; font-weight: 500; color: var(--ink-sub); }
     .owner { color: var(--ink-sub); }
     .id-chip {
-      display: inline-flex; align-items: center; margin-top: 7px; padding: 3px 9px;
+      display: inline-flex; align-items: center; margin-top: 7px; padding: 4px 10px;
       background: var(--accent-soft); color: var(--accent);
       border-radius: var(--r-chip);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
       font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .04em;
     }
     .genre-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
     .genre-chip {
-      padding: 3px 9px; border-radius: var(--r-chip);
-      background: var(--card-bg); border: 1px solid var(--line);
-      color: var(--ink-sub); font-size: 10.5px; font-weight: 500; letter-spacing: .01em;
+      padding: 4px 10px; border-radius: var(--r-chip);
+      background: var(--glass-2); border: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.05);
+      color: var(--ink-sub); font-size: 10.5px; font-weight: 550; letter-spacing: .01em;
     }
 
-    /* ── 指标网格：玻璃小卡 ──────────────────────────── */
+    /* ── 指标网格：一组玻璃小卡（GlassEffectContainer 的间距与同族圆角） ── */
     .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 2px 2px 12px; }
     .metrics > .metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .metric {
-      position: relative; padding: 11px 13px 12px; border-radius: var(--r-card);
-      background: var(--card-bg); border: 1px solid var(--line);
+      position: relative; padding: 12px 14px 13px; border-radius: var(--r-card);
+      background: var(--glass-2); border: 0;
       box-shadow: var(--sh-card);
-      transition: border-color .2s ease, background-color .2s ease;
+      backdrop-filter: var(--glass-blur-sm);
+      -webkit-backdrop-filter: var(--glass-blur-sm);
+      transition: transform .24s cubic-bezier(.2,.8,.3,1), box-shadow .24s ease;
     }
-    .metrics > .metric:nth-child(even):not(.full-width):not(.desc-card) { border-left: 1px solid var(--line); }
-    .metric:hover { border-color: var(--line-strong); background: var(--card-bg-hi); }
+    .metric:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -14px rgba(10,16,30,.45), var(--rim-2); }
     .metric label {
       display: block; margin-bottom: 5px;
-      font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint);
+      font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint);
     }
     .metric .content-span {
       display: block; font-size: 19px; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em;
@@ -1058,18 +1131,21 @@ const OmniDesign = (function () {
     .metric .sub-span { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
     .metric.full-width { grid-column: 1 / -1; }
 
-    /* ── 行内复制钮 ──────────────────────────────────── */
+    /* ── 行内复制钮（胶囊玻璃） ──────────────────────── */
     .apple-action-btn, .mini-copy-btn, .iap-item-copy-btn {
       position: absolute; right: 8px; top: 9px;
       display: grid; place-items: center; cursor: pointer;
-      color: var(--ink-faint); background: transparent; border: 0; border-radius: 8px;
-      transition: color .18s ease, background-color .18s ease, transform .15s ease;
+      color: var(--ink-faint);
+      background: rgba(255,255,255,.40); border: 0; border-radius: 50%;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.70);
+      transition: color .18s ease, background-color .18s ease, transform .15s ease, box-shadow .18s ease;
     }
+    :host(.dark) .apple-action-btn, :host(.dark) .mini-copy-btn, :host(.dark) .iap-item-copy-btn { background: rgba(255,255,255,.10); }
     .apple-action-btn { width: 26px; height: 26px; }
     .mini-copy-btn { width: 22px; height: 22px; }
     .iap-item-copy-btn { position: static; width: 22px; height: 22px; flex: 0 0 auto; }
-    .apple-action-btn:hover, .mini-copy-btn:hover, .iap-item-copy-btn:hover { color: var(--accent); background: var(--accent-soft); }
-    .apple-action-btn:active, .mini-copy-btn:active, .iap-item-copy-btn:active { transform: scale(.9); }
+    .apple-action-btn:hover, .mini-copy-btn:hover, .iap-item-copy-btn:hover { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 3px var(--accent-soft); }
+    .apple-action-btn:active, .mini-copy-btn:active, .iap-item-copy-btn:active { transform: scale(.88); }
     .apple-action-btn svg, .mini-copy-btn svg, .iap-item-copy-btn svg { display: block; }
     .apple-action-btn svg { width: 14px; height: 14px; }
     .mini-copy-btn svg, .iap-item-copy-btn svg { width: 12.5px; height: 12.5px; }
@@ -1078,26 +1154,30 @@ const OmniDesign = (function () {
     .apple-action-btn.success .svg-copy, .mini-copy-btn.success .svg-copy, .iap-item-copy-btn.success .svg-copy { display: none; }
     .apple-action-btn.success .svg-check, .mini-copy-btn.success .svg-check, .iap-item-copy-btn.success .svg-check { display: block; }
 
-    /* ── 二维码浮层 ──────────────────────────────────── */
+    /* ── 二维码浮层：浮起来的一块玻璃 ────────────────── */
     .qr-popup {
       position: absolute; left: 14px; bottom: calc(100% + 10px); z-index: 30;
       width: 158px; padding: 10px 10px 8px;
-      background: var(--paper-2); border-radius: 16px;
-      border: 1px solid var(--line);
-      box-shadow: 0 24px 48px -20px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.12);
-      opacity: 0; transform: translateY(6px) scale(.97); pointer-events: none;
-      transition: opacity .2s ease, transform .2s ease;
+      background: var(--paper-2); border-radius: 22px;
+      border: 0;
+      box-shadow: 0 28px 56px -22px rgba(10,16,30,.50), 0 2px 10px rgba(10,16,30,.14), var(--rim-2);
+      opacity: 0; transform: translateY(8px) scale(.96); pointer-events: none;
+      transition: opacity .24s ease, transform .24s cubic-bezier(.2,.8,.3,1);
     }
     .qr-popup-tip { margin-top: 5px; text-align: center; font-size: 9.5px; font-weight: 500; color: var(--ink-faint); letter-spacing: .02em; }
     .qr-canvas-holder, .custom-qr-canvas-holder {
       display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1;
-      background: #FFFFFF; border-radius: 10px; overflow: hidden; padding: 6px;
+      background: #FFFFFF; border-radius: 14px; overflow: hidden; padding: 6px;
     }
     .qr-canvas-holder canvas, .custom-qr-canvas-holder canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; }
     .metric.full-width:hover .qr-popup { opacity: 1; transform: none; pointer-events: auto; }
 
     /* ── 描述卡 ──────────────────────────────────────── */
-    .desc-card { margin-bottom: 12px; padding: 12px 13px 13px; border-radius: var(--r-card); background: var(--card-bg); border: 1px solid var(--line); box-shadow: var(--sh-card); }
+    .desc-card {
+      margin-bottom: 12px; padding: 13px 14px 14px; border-radius: var(--r-card);
+      background: var(--glass-2); border: 0; box-shadow: var(--sh-card);
+      backdrop-filter: var(--glass-blur-sm); -webkit-backdrop-filter: var(--glass-blur-sm);
+    }
     .desc-text {
       max-height: 116px; overflow-y: auto; padding-right: 4px;
       font-size: 12.5px; line-height: 1.72; color: var(--ink-sub);
@@ -1109,7 +1189,7 @@ const OmniDesign = (function () {
     /* ── 分区 ────────────────────────────────────────── */
     .section { margin: 0 0 12px; }
     .section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .section-head::after { content: ''; flex: 1; height: 1px; background: var(--line); border-radius: 1px; }
+    .section-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); border-radius: 1px; }
     h2 {
       margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
       color: var(--ink-faint); white-space: nowrap;
@@ -1120,56 +1200,67 @@ const OmniDesign = (function () {
       margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
       padding: 10px 12px 11px; border-top: 1px solid var(--line);
     }
-    /* 主操作独占一行，次操作与格式切换排在上方——Apple 工具条的做法 */
     .footer .fmt-toggle { order: 1; }
     .footer > .footer-action-btn { order: 2; margin-left: auto; }
     .footer > .sharecard-export-btn { order: 2; }
-    /* 复制图片是最高频动作，独占一整行；复制信息退为次级按钮 */
+    /* 复制图片：tinted prominent glass，独占一整行 */
     .footer > .sharecard-copy-btn {
-      flex: 1 0 100%; order: 3; min-height: 46px; border: 0; border-radius: var(--r-btn);
+      position: relative; overflow: hidden;
+      flex: 1 0 100%; order: 3; min-height: 48px; border: 0; border-radius: var(--r-btn);
       color: var(--accent-on);
       background: linear-gradient(180deg, var(--accent), var(--accent-2));
-      box-shadow: var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.28);
-      font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
-      transition: filter .2s ease, transform .15s ease, box-shadow .2s ease;
+      box-shadow: 0 14px 30px -14px var(--accent), inset 0 1px 0 rgba(255,255,255,.50), inset 0 -1px 0 rgba(0,0,0,.10);
+      font-size: 13px; font-weight: 600; letter-spacing: .01em;
+      transition: filter .22s ease, transform .16s ease, box-shadow .22s ease;
     }
-    .footer > .sharecard-copy-btn:hover { filter: brightness(1.06); box-shadow: 0 14px 28px -12px var(--accent), inset 0 1px 0 rgba(255,255,255,.34); }
+    /* 掠过的镜面高光 */
+    .footer > .sharecard-copy-btn::after {
+      content: ''; position: absolute; top: -60%; left: -30%; width: 42%; height: 220%; pointer-events: none;
+      background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.42), rgba(255,255,255,0));
+      transform: rotate(8deg); transition: left .6s cubic-bezier(.2,.8,.3,1);
+    }
+    .footer > .sharecard-copy-btn:hover { filter: brightness(1.05); box-shadow: 0 18px 36px -14px var(--accent), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.10); }
+    .footer > .sharecard-copy-btn:hover::after { left: 96%; }
     .footer > .sharecard-copy-btn:active { transform: translateY(1px) scale(.995); }
-    .footer > .sharecard-copy-btn.success { background: linear-gradient(180deg, var(--pos), var(--pos)) !important; box-shadow: 0 10px 24px -12px var(--pos) !important; color: #FFFFFF !important; }
+    .footer > .sharecard-copy-btn.success { background: linear-gradient(180deg, var(--pos), var(--pos)) !important; box-shadow: 0 12px 26px -14px var(--pos) !important; color: #FFFFFF !important; }
     .copy-button {
-      flex: 0 0 auto; order: 2; min-height: 44px; padding: 0 15px; border: 1px solid var(--line-strong);
+      flex: 0 0 auto; order: 2; min-height: 44px; padding: 0 16px; border: 0;
       border-radius: var(--r-btn); display: flex; justify-content: center; align-items: center; gap: 6px; cursor: pointer;
-      color: var(--ink); background: var(--card-bg);
+      color: var(--ink); background: var(--glass-2);
+      box-shadow: var(--sh-card);
+      backdrop-filter: var(--glass-blur-sm); -webkit-backdrop-filter: var(--glass-blur-sm);
       font-size: 12.5px; font-weight: 600; letter-spacing: .01em;
-      transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .15s ease;
+      transition: color .2s ease, transform .16s ease, box-shadow .2s ease;
     }
-    .copy-button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-    .copy-button:active { transform: scale(.98); }
-    .copy-button.success { background: var(--pos-soft) !important; color: var(--pos) !important; border-color: var(--pos) !important; box-shadow: none !important; }
+    .copy-button:hover { color: var(--accent); box-shadow: var(--sh-card), 0 0 0 3px var(--accent-soft); }
+    .copy-button:active { transform: scale(.975); }
+    .copy-button.success { background: var(--pos-soft) !important; color: var(--pos) !important; box-shadow: inset 0 0 0 1px var(--pos) !important; }
     .copy-button svg { width: 14px; height: 14px; }
 
     .footer-action-btn, .sharecard-btn {
       min-width: 44px; height: 44px; border-radius: var(--r-btn);
       display: flex; align-items: center; justify-content: center;
-      gap: 4px; padding: 0 8px; cursor: pointer;
-      color: var(--ink-sub); background: var(--card-bg); border: 1px solid var(--line);
+      gap: 4px; padding: 0 9px; cursor: pointer;
+      color: var(--ink-sub); background: var(--glass-2); border: 0;
       box-shadow: var(--sh-card);
+      backdrop-filter: var(--glass-blur-sm); -webkit-backdrop-filter: var(--glass-blur-sm);
       font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
-      transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .15s ease;
+      transition: color .2s ease, transform .16s ease, box-shadow .2s ease;
     }
     .footer-action-btn { padding: 0; width: 44px; }
-    .footer-action-btn:hover, .sharecard-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-    .footer-action-btn:active, .sharecard-btn:active { transform: scale(.94); }
+    .footer-action-btn:hover, .sharecard-btn:hover { color: var(--accent); box-shadow: var(--sh-card), 0 0 0 3px var(--accent-soft); }
+    .footer-action-btn:active, .sharecard-btn:active { transform: scale(.92); }
     .footer-action-btn svg, .sharecard-btn svg { width: 15px; height: 15px; display: block; }
-    .sharecard-btn.success { color: var(--pos) !important; border-color: var(--pos) !important; background: var(--pos-soft) !important; }
+    .sharecard-btn.success { color: var(--pos) !important; box-shadow: inset 0 0 0 1px var(--pos) !important; background: var(--pos-soft) !important; }
 
     :host(:not(.dark)) .footer-action-btn .icon-sun { display: none; }
     :host(.dark) .footer-action-btn .icon-moon { display: none; }
 
     /* ── 徽标 ────────────────────────────────────────── */
     .discount-badge {
-      display: inline-flex; align-items: center; padding: 2px 8px; margin-right: 6px;
+      display: inline-flex; align-items: center; padding: 3px 9px; margin-right: 6px;
       background: var(--accent-soft); color: var(--accent); border-radius: var(--r-chip);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
       font-size: 10.5px; font-weight: 700; letter-spacing: .02em; vertical-align: 2px;
     }
     .original-price {
@@ -1178,7 +1269,7 @@ const OmniDesign = (function () {
       letter-spacing: 0; font-variant-numeric: tabular-nums;
     }
     .early-access-badge {
-      display: inline-flex; align-items: center; margin-top: 6px; padding: 2px 8px;
+      display: inline-flex; align-items: center; margin-top: 6px; padding: 3px 9px;
       background: var(--warn-soft); color: var(--warn); border-radius: var(--r-chip);
       font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
     }
@@ -1186,6 +1277,12 @@ const OmniDesign = (function () {
     /* ── 可访问性 ────────────────────────────────────── */
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { .panel, .launcher { animation: none; transition: none; } }
+
+    /* 老 Firefox 没有 backdrop-filter 时的降级：把玻璃调厚一点 */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :host { --glass-1: rgba(255,255,255,.90); --glass-2: rgba(255,255,255,.80); --glass-3: rgba(255,255,255,.86); }
+      :host(.dark) { --glass-1: rgba(38,40,46,.95); --glass-2: rgba(44,46,53,.90); --glass-3: rgba(52,54,62,.92); }
+    }
 
     @media (max-width: 520px) {
       .panel { right: 12px; bottom: 12px; width: calc(100vw - 24px); height: calc(100vh - 24px); max-height: none; }
@@ -1210,10 +1307,10 @@ const OmniDesign = (function () {
     const d2 = o.accentDark2 || d1;
     const on = o.accentOn || '#FFFFFF';
     const onDark = o.accentOnDark || '#1D1D1F';
-    const soft = o.accentSoft || rgba(a1, 0.13);
-    return CORE + '\n'
-      + ':host { --accent: ' + a1 + '; --accent-2: ' + a2 + '; --accent-on: ' + on + '; --accent-soft: ' + soft + '; }\n'
-      + ':host(.dark) { --accent: ' + d1 + '; --accent-2: ' + d2 + '; --accent-on: ' + onDark + '; --accent-soft: ' + rgba(d1, 0.18) + '; }\n'
+    const soft = o.accentSoft || rgba(a1, 0.14);
+    return CORE + '\\n'
+      + ':host { --accent: ' + a1 + '; --accent-2: ' + a2 + '; --accent-on: ' + on + '; --accent-soft: ' + soft + '; }\\n'
+      + ':host(.dark) { --accent: ' + d1 + '; --accent-2: ' + d2 + '; --accent-on: ' + onDark + '; --accent-soft: ' + rgba(d1, 0.20) + '; }\\n'
       + (o.extra || '');
   };
 
@@ -1239,6 +1336,83 @@ const OmniCard = (function () {
   const W = 750, PAD = 40, R = 36;
   const INK = '#1D1D1F', SUB = '#6E6E73', FAINT = '#A1A1A6';
   const LINE = 'rgba(0,0,0,0.08)', CARD = 'rgba(255,255,255,0.72)';
+
+  // ── Liquid Glass：真玻璃层 ────────────────────────────────
+  // 画布没有 backdrop-filter，纯色底上也没有东西可「折」，所以玻璃靠四件事立起来：
+  //   ① 抬升投影（玻璃浮在底面上）
+  //   ② 乳白透光体（半透明白，四角略透出底色）
+  //   ③ 边缘折射带（沿内缘压暗一圈，制造玻璃侧面的厚度）
+  //   ④ 顶部镜面高光 + 1px 亮边（左上强、右下弱）
+  let _wall = null, _wallH = 0;
+
+  const glassRect = (ctx, x, y, w, h, r, o) => {
+    const opt = o || {};
+    const op = opt.alpha == null ? 1 : opt.alpha;
+    const rad = Math.min(r, w / 2, h / 2);
+    const f = (v) => v.toFixed(3);
+
+    // ① 抬升：投影由轮廓本身投出去，不能垫一层白底（垫了就不是玻璃了）
+    if (opt.shadow !== false) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(18,26,42,' + f(0.20 * op) + ')';
+      ctx.shadowBlur = opt.shadowBlur == null ? 22 : opt.shadowBlur;
+      ctx.shadowOffsetY = opt.shadowY == null ? 8 : opt.shadowY;
+      ctx.strokeStyle = 'rgba(255,255,255,' + f(0.9 * op) + ')';
+      ctx.lineWidth = 2;
+      rr(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(rad - 1, 1));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    rr(ctx, x, y, w, h, rad); ctx.clip();
+
+    // ② 透光体：半透明乳白，让底面从玻璃里透出来
+    const milk = ctx.createLinearGradient(x, y, x + w * 0.34, y + h);
+    milk.addColorStop(0, 'rgba(255,255,255,' + f(0.46 * op) + ')');
+    milk.addColorStop(0.52, 'rgba(255,255,255,' + f(0.26 * op) + ')');
+    milk.addColorStop(1, 'rgba(255,255,255,' + f(0.40 * op) + ')');
+    ctx.fillStyle = milk; ctx.fillRect(x, y, w, h);
+
+    // ③ 边缘折射带：玻璃侧面把四周压暗一圈，边界才「厚」
+    ctx.save();
+    ctx.lineWidth = 30;
+    ctx.strokeStyle = 'rgba(22,30,46,' + f(0.075 * op) + ')';
+    rr(ctx, x - 15, y - 15, w + 30, h + 30, rad + 15);
+    ctx.stroke();
+    ctx.restore();
+
+    // ④ 顶部镜面高光
+    const specH = Math.min(30, h * 0.48);
+    const spec = ctx.createLinearGradient(x, y, x, y + specH);
+    spec.addColorStop(0, 'rgba(255,255,255,' + f(0.90 * op) + ')');
+    spec.addColorStop(0.40, 'rgba(255,255,255,' + f(0.24 * op) + ')');
+    spec.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = spec; ctx.fillRect(x, y, w, specH);
+
+    // ⑤ 底缘接触阴影
+    const botH = Math.min(16, h * 0.28);
+    const bot = ctx.createLinearGradient(x, y + h - botH, x, y + h);
+    bot.addColorStop(0, 'rgba(16,24,40,0)');
+    bot.addColorStop(1, 'rgba(16,24,40,' + f(0.09 * op) + ')');
+    ctx.fillStyle = bot; ctx.fillRect(x, y + h - botH, w, botH);
+    ctx.restore();
+
+    // ⑥ 镜面边（左上最强）
+    const rim = ctx.createLinearGradient(x, y, x + w, y + h);
+    rim.addColorStop(0, 'rgba(255,255,255,1)');
+    rim.addColorStop(0.34, 'rgba(255,255,255,0.55)');
+    rim.addColorStop(0.68, 'rgba(255,255,255,0.30)');
+    rim.addColorStop(1, 'rgba(255,255,255,0.80)');
+    ctx.strokeStyle = rim; ctx.lineWidth = 1;
+    rr(ctx, x + 0.5, y + 0.5, Math.max(w - 1, 1), Math.max(h - 1, 1), Math.max(rad - 0.5, 0.5));
+    ctx.stroke();
+
+    // ⑦ 外沿极淡墨线：白底上镜面边会看不见，用这道线保住轮廓
+    ctx.strokeStyle = 'rgba(18,19,26,' + f(0.085 * op) + ')';
+    rr(ctx, x + 0.5, y + 0.5, Math.max(w - 1, 1), Math.max(h - 1, 1), Math.max(rad - 0.5, 0.5));
+    ctx.stroke();
+  };
 
   // ── 平台标记（24×24 路径，随强调色填充）──
   const LOGOS = {
@@ -1489,10 +1663,7 @@ const OmniCard = (function () {
           setFont(ctx, '500 12.5px ' + F, SUB, 0);
           const w = ctx.measureText(c).width + 24;
           if (cx + w > W - PAD) return;
-          ctx.fillStyle = 'rgba(255,255,255,0.66)';
-          rr(ctx, cx, cy, w, chipsH, chipsH / 2); ctx.fill();
-          ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.stroke();
-          ctx.fillStyle = SUB; ctx.fillText(c, cx + 12, cy + 19.5);
+          glassRect(ctx, cx, cy, w, chipsH, chipsH / 2, { m: m, alpha: 0.92, blur: 10, zoom: 1.1 });
           cx += w + 8;
         });
       }
@@ -1511,18 +1682,7 @@ const OmniCard = (function () {
         const x = PAD + (full ? 0 : (i % 2) * (tw + gap));
         const ty = y + Math.floor(i / 2) * (tileH + gap);
         const w = full ? W - PAD * 2 : tw;
-        ctx.save();
-        ctx.shadowColor = 'rgba(16,24,40,0.06)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = CARD; rr(ctx, x, ty, w, tileH, 18); ctx.fill();
-        ctx.restore();
-        ctx.strokeStyle = LINE; ctx.lineWidth = 1;
-        rr(ctx, x, ty, w, tileH, 18); ctx.stroke();
-        // 顶部高光
-        const hi = ctx.createLinearGradient(x, ty, x, ty + 30);
-        hi.addColorStop(0, 'rgba(255,255,255,0.85)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.save(); rr(ctx, x, ty, w, tileH, 18); ctx.clip();
-        ctx.fillStyle = hi; ctx.fillRect(x, ty, w, 30);
-        ctx.restore();
+        glassRect(ctx, x, ty, w, tileH, 20, { m: m });
 
         setFont(ctx, '600 10.5px ' + MN, FAINT, 1.5);
         ctx.fillText(String(k.label || '').toUpperCase(), x + 18, ty + 24);
@@ -1542,21 +1702,31 @@ const OmniCard = (function () {
   const bSection = (ctx, y, label, draw, accent) => {
     if (draw && label) {
       dashedDot(ctx, PAD, y + 8, accent, 6);
-      setFont(ctx, '700 11px ' + MN, FAINT, 1.7);
+      setFont(ctx, '700 11px ' + MN, SUB, 1.7);
       ctx.fillText(String(label).toUpperCase(), PAD + 14, y + 12);
     }
     return 18;
   };
 
   const bText = (ctx, y, blk, draw, m) => {
-    let yy = y + bSection(ctx, y, blk.label, draw, m.accent);
+    const yy = y + bSection(ctx, y, blk.label, draw, m.accent);
+    const lh = 26, padX = 18, padY = 16;
     setFont(ctx, '400 14.5px ' + F, SUB, 0);
-    const lh = 26, maxLines = blk.maxLines || 5;
-    let lines = wrap(ctx, blk.text, W - PAD * 2);
+    const innerW = W - PAD * 2 - padX * 2;
+    const maxLines = blk.maxLines || 5;
+    let lines = wrap(ctx, blk.text, innerW);
     const over = lines.length > maxLines;
-    if (over) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = clip(lines[maxLines - 1] + '\u2026', lines[maxLines - 1].length + 1); }
-    if (draw) lines.forEach((ln, i) => ctx.fillText(ln, PAD, yy + 16 + i * lh));
-    return yy - y + lines.length * lh + 2;
+    if (over) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = clip(lines[maxLines - 1] + '\u2026', lines[maxLines - 1].length + 1);
+    }
+    const boxH = lines.length * lh + padY * 2 - 8;
+    if (draw) {
+      glassRect(ctx, PAD, yy - 4, W - PAD * 2, boxH, 22, { m: m });
+      setFont(ctx, '400 14.5px ' + F, SUB, 0);
+      lines.forEach((ln, i) => ctx.fillText(ln, PAD + padX, yy + padY + 4 + i * lh));
+    }
+    return yy - y + boxH + 2;
   };
 
   const bChips = (ctx, y, blk, draw, m) => {
@@ -1654,12 +1824,7 @@ const OmniCard = (function () {
     const show = items.slice(0, max);
     const rowH = 44;
     if (draw && show.length) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(16,24,40,0.06)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-      ctx.fillStyle = CARD; rr(ctx, PAD, yy, W - PAD * 2, show.length * rowH, 18); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = LINE; ctx.lineWidth = 1;
-      rr(ctx, PAD, yy, W - PAD * 2, show.length * rowH, 18); ctx.stroke();
+      glassRect(ctx, PAD, yy, W - PAD * 2, show.length * rowH, 22, { m: m });
       show.forEach((it, i) => {
         const ry = yy + i * rowH;
         if (i > 0) {
@@ -1734,21 +1899,13 @@ const OmniCard = (function () {
   };
 
   // ── 背景 ────────────────────────────────────────────────
-  const paintBg = (ctx, H, m) => {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#FCFCFE'); g.addColorStop(0.55, '#F7F7FA'); g.addColorStop(1, '#F1F1F6');
-    ctx.fillStyle = g; rr(ctx, 0, 0, W, H, R); ctx.fill();
-
-    ctx.save(); rr(ctx, 0, 0, W, H, R); ctx.clip();
-    const glow = ctx.createRadialGradient(W * 0.18, -40, 0, W * 0.18, -40, 560);
-    glow.addColorStop(0, rgba(m.accent, 0.20));
-    glow.addColorStop(0.55, rgba(m.accent2 || m.accent, 0.07));
-    glow.addColorStop(1, rgba(m.accent, 0));
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // ── 壁纸：玻璃身后要真的有色可折 ────────────────────────
+  const wallpaper = (ctx, H, m) => {
+    // 纯色底面：不要渐变，玻璃的「透」靠后面玻璃层自己的乳白与边缘折射带表达
+    ctx.save();
+    ctx.fillStyle = '#EDEEF3';
+    ctx.fillRect(0, 0, W, H);
     ctx.restore();
-
-    ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = 1;
-    rr(ctx, 0.5, 0.5, W - 1, H - 1, R); ctx.stroke();
   };
 
   // ── 主流程 ──────────────────────────────────────────────
@@ -1799,7 +1956,13 @@ const OmniCard = (function () {
     const cvs = document.createElement('canvas');
     cvs.width = W; cvs.height = H;
     const ctx = cvs.getContext('2d');
-    paintBg(ctx, H, m);
+    const wallCvs = document.createElement('canvas');
+    wallCvs.width = W; wallCvs.height = H;
+    wallpaper(wallCvs.getContext('2d'), H, m);
+    _wall = wallCvs; _wallH = H;
+    ctx.drawImage(_wall, 0, 0);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1;
+    rr(ctx, 0.5, 0.5, W - 1, H - 1, R); ctx.stroke();
 
     ctx.save();
     rr(ctx, 0, 0, W, H, R); ctx.clip();
