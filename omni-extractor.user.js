@@ -6,7 +6,7 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.12.2
+// @version            2026.12.3
 // @description        六合一元数据提取器 — 支持 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自动识别页面并提取完整元数据（名称、开发者、价格、评分、截图、语言、成就、DLC 等），生成 Apple 风格浮动面板、Canvas 分享卡片（含 QR 码），支持一键复制、中英翻译、深浅主题切换。各平台独立 IIFE 作用域，按域名自动路由，互不干扰。
 // @description:en     All-in-one metadata extractor for Steam, Google Play, App Store, TestFlight, Epic Games & GitHub. Auto-detects pages and extracts full metadata (name, developer, price, ratings, screenshots, languages, achievements, DLC, etc.), generates Apple-style floating panel, Canvas share card with QR code, one-click copy, CN/EN translation, and dark/light theme toggle. Each platform runs in its own isolated IIFE scope with hostname-based routing.
 // @description:zh-TW  六合一元數據提取器 — 支援 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自動識別頁面並提取完整元數據（名稱、開發者、價格、評分、截圖、語言、成就、DLC 等），生成 Apple 風格浮動面板、Canvas 分享卡片（含 QR 碼），支援一鍵複製、中英翻譯、深淺主題切換。各平台獨立 IIFE 作用域，按域名自動路由，互不干擾。
@@ -863,7 +863,8 @@ const OmniDesign = (function () {
     :host { all: initial; }
 
     :host {
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      --sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
+              "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
       --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --serif: var(--sans);
 
@@ -1331,7 +1332,9 @@ const OmniDesign = (function () {
 const OmniCard = (function () {
   'use strict';
 
-  const F = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif';
+  // 顺序很重要：macOS 命中 SF Pro，Windows 命中 Segoe UI + 微软雅黑做中文回退。
+  // 以前 -apple-system 打头且没列 Segoe UI，Windows 上整段拉丁字母会掉进微软雅黑，字重和字宽都不对。
+  const F = '"SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif';
   const MN = '"SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
   const W = 750, PAD = 40, R = 36;
   const INK = '#1D1D1F', SUB = '#6E6E73', FAINT = '#A1A1A6';
