@@ -6,8 +6,8 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.8.28
-// @description        六合一元数据提取器 — 支持 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自动识别页面并提取完整元数据（名称、开发者、价格、评分、截图、语言、成就、DLC 等），生成 Apple 风格浮动面板、Canvas 分享卡片（含 QR 码），支持一键复制、中英翻译、深浅主题切换。各平台独立 IIFE 作用域，按域名自动路由，互不干扰。
+// @version            2026.12.08
+// @description        六合一元数据提取器 — 支持 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自动识别页面并提取完整元数据（名称、开发者、价格、评分、截图、语言、成就、DLC 等），生成 Apple 风格浮动面板、Canvas 分享卡片（含 QR 码），支持一键复制、中英翻译、深浅主题切换。各平台独立 IIFE 作用域，按域名自动路由，互不干扰；另附「任意网页一键成卡」。
 // @description:en     All-in-one metadata extractor for Steam, Google Play, App Store, TestFlight, Epic Games & GitHub. Auto-detects pages and extracts full metadata (name, developer, price, ratings, screenshots, languages, achievements, DLC, etc.), generates Apple-style floating panel, Canvas share card with QR code, one-click copy, CN/EN translation, and dark/light theme toggle. Each platform runs in its own isolated IIFE scope with hostname-based routing.
 // @description:zh-TW  六合一元數據提取器 — 支援 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自動識別頁面並提取完整元數據（名稱、開發者、價格、評分、截圖、語言、成就、DLC 等），生成 Apple 風格浮動面板、Canvas 分享卡片（含 QR 碼），支援一鍵複製、中英翻譯、深淺主題切換。各平台獨立 IIFE 作用域，按域名自動路由，互不干擾。
 // @description:ja     Steam / Google Play / App Store / TestFlight / Epic Games / GitHub の6-in-1メタデータ抽出ツール。ページを自動検出し、名前・開発者・価格・評価・スクリーンショット・言語・実績・DLCなどの完全なメタデータを抽出。Appleスタイルのフローティングパネル、QRコード付きCanvas共有カード、ワンクリックコピー、中英語翻訳、ダーク/ライトテーマ切替をサポート。各プラットフォームはホスト名ベースのルーティングで独立したIIFEスコープで動作。
@@ -24,6 +24,7 @@
 // @match        https://store.epicgames.com/*/p/*
 // @match        https://store.epicgames.com/p/*
 // @match        https://github.com/*/*
+// @match        *://*/*
 // @icon         https://www.tampermonkey.net/favicon.ico
 // @require      https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js
@@ -46,6 +47,7 @@
 // @connect      api.github.com
 // @connect      github.com
 // @connect      avatars.githubusercontent.com
+// @connect      *
 // @connect      fanyi-api.baidu.com
 // @connect      tmt.tencentcloudapi.com
 // @run-at       document-idle
@@ -155,36 +157,64 @@ const OmniTranslator = (() => {
   const hmacHex = (key, data) => hmacSha256(key, data)
     .then((buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join(''));
 
+  // 长文本按标点切段，避免超过接口上限、也避免签名和请求体不一致
+  const splitForApi = (text, limit) => {
+    const src = String(text || '');
+    if (src.length <= limit) return [src];
+    const out = [];
+    let rest = src;
+    while (rest.length > limit) {
+      let cut = rest.lastIndexOf('\n', limit);
+      if (cut < limit * 0.6) cut = rest.lastIndexOf('. ', limit);
+      if (cut < limit * 0.6) cut = limit;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut).replace(/^\s+/, '');
+    }
+    if (rest) out.push(rest);
+    return out;
+  };
+
   // —— 引擎 1: 百度翻译开放平台（国内可达，需 APPID + 密钥 + MD5 签名）——
-  const translateBaidu = (text, timeout) => new Promise((resolve) => {
-    if (typeof GM_xmlhttpRequest !== 'function') return resolve({ ok: false, error: 'GM_xmlhttpRequest 不可用' });
+  // 关键：sign = md5(appid + q + salt + secret)，这里的 q 必须是实际 POST 出去的那段文本
+  const translateBaidu = async (text, timeout) => {
+    if (typeof GM_xmlhttpRequest !== 'function') return { ok: false, error: 'GM_xmlhttpRequest 不可用' };
     const { appid, secret } = TRANSLATE_CONFIG.baidu;
-    if (!appid || !secret) return resolve({ ok: false, error: '未配置 appid/secret' });
-    const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    let sign = '';
-    try { if (typeof md5 === 'function') sign = md5(appid + text + salt + secret); } catch (e) { sign = ''; }
-    if (!sign) return resolve({ ok: false, error: 'md5 库未加载' });
-    const body = new URLSearchParams({
-      q: text.slice(0, 2000), from: 'auto', to: 'zh', appid, salt, sign
-    }).toString();
-    GM_xmlhttpRequest({
-      method: 'POST',
-      url: 'https://fanyi-api.baidu.com/api/trans/vip/translate',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      data: body,
-      timeout: timeout || 8000,
-      onload: (resp) => {
-        try {
-          const j = JSON.parse(resp.responseText);
-          if (j.error_code) return resolve({ ok: false, error: `错误 ${j.error_code} ${j.error_msg}` });
-          const result = (j.trans_result || []).map((r) => r.dst || '').join('');
-          return result ? resolve({ ok: true, text: result }) : resolve({ ok: false, error: '返回空结果' });
-        } catch (e) { resolve({ ok: false, error: '解析失败' }); }
-      },
-      onerror: () => resolve({ ok: false, error: '网络错误' }),
-      ontimeout: () => resolve({ ok: false, error: '超时' })
+    if (!appid || !secret) return { ok: false, error: '未配置 appid/secret' };
+
+    const once = (q) => new Promise((resolve) => {
+      const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      let sign = '';
+      try { if (typeof md5 === 'function') sign = md5(appid + q + salt + secret); } catch (e) { sign = ''; }
+      if (!sign) return resolve({ ok: false, error: 'md5 库未加载' });
+      const body = new URLSearchParams({ q: q, from: 'auto', to: 'zh', appid: appid, salt: salt, sign: sign }).toString();
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: 'https://fanyi-api.baidu.com/api/trans/vip/translate',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        data: body,
+        timeout: timeout || 8000,
+        onload: (resp) => {
+          try {
+            const j = JSON.parse(resp.responseText);
+            if (j.error_code) return resolve({ ok: false, error: '错误 ' + j.error_code + ' ' + j.error_msg });
+            const result = (j.trans_result || []).map((r) => r.dst || '').join('');
+            return result ? resolve({ ok: true, text: result }) : resolve({ ok: false, error: '返回空结果' });
+          } catch (e) { resolve({ ok: false, error: '解析失败' }); }
+        },
+        onerror: () => resolve({ ok: false, error: '网络错误' }),
+        ontimeout: () => resolve({ ok: false, error: '超时' })
+      });
     });
-  });
+
+    const chunks = splitForApi(text, 1200);
+    const out = [];
+    for (const part of chunks) {
+      const r = await once(part);
+      if (!r.ok) return r;
+      out.push(r.text);
+    }
+    return { ok: true, text: out.join('\n') };
+  };
 
   // —— 引擎 2: 腾讯云机器翻译 TMT（国内可达，需 SecretId/SecretKey + TC3 签名）——
   const translateTencent = (text, timeout) => new Promise((resolve) => {
@@ -203,7 +233,7 @@ const OmniTranslator = (() => {
         const date = new Date(timestamp * 1000).toISOString().slice(0, 10);
         const contentType = 'application/json; charset=utf-8';
         const payload = JSON.stringify({
-          SourceText: text.slice(0, 2000), Source: 'auto', Target: 'zh', ProjectId: 0
+          SourceText: text.slice(0, 1800), Source: 'auto', Target: 'zh', ProjectId: 0
         });
 
         const canonicalRequest = [
@@ -262,7 +292,7 @@ const OmniTranslator = (() => {
     if (typeof GM_xmlhttpRequest !== 'function') return resolve({ ok: false, error: 'GM_xmlhttpRequest 不可用' });
     GM_xmlhttpRequest({
       method: 'GET',
-      url: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t&q=${encodeURIComponent(text.slice(0, 2000))}`,
+      url: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t&q=${encodeURIComponent(text.slice(0, 800))}`,
       timeout: timeout || 8000,
       onload: (resp) => {
         try {
@@ -347,6 +377,7 @@ const OmniTranslator = (() => {
             console.info(`[OmniTranslator] 引擎[${label}] 翻译成功（第${attempt + 1}次尝试${idx > 0 ? '，已降级' : ''}）`);
           }
           engineOk = true;
+          _lastError = '';
           _engineClose(engine);
           return result;
         }
@@ -360,15 +391,20 @@ const OmniTranslator = (() => {
         console.info(`[OmniTranslator] 降级: ${label} 不可用 → 切换到 ${ENGINE_LABELS[engines[idx + 1]] || engines[idx + 1]}`);
       }
     }
-    console.warn('[OmniTranslator] 所有引擎均失败: ' + failures.join(' | '));
+    _lastError = failures.join(' | ');
+    console.warn('[OmniTranslator] 所有引擎均失败: ' + _lastError);
     return { ok: false, text: null, error: 'all engines failed' };
   };
 
   // 英译中：英文 → 中文(含中文标点修正)；跳过时打印原因便于诊断
+  // 翻译结果缓存：同段文本（名称/简介/语言）只翻一次，SPA 重渲染不再重复发请求
+  const _trCache = new Map();
+  const TR_CACHE_MAX = 300;
+  let _lastError = '';
   const auto = async (text) => {
     if (!text || text.length < 3) return text;
     const skip =
-      text.length < 10 ? '文本过短(<10字符)'
+      text.length < 6 ? '文本过短(<6字符)'
       : hasChinese(text) / text.length > 0.15 ? '含中文字符较多(视为非英文)'
       : !/[a-zA-Z]{3,}/.test(text) ? '不含英文单词'
       : '';
@@ -376,12 +412,21 @@ const OmniTranslator = (() => {
       console.info('[OmniTranslator] 跳过翻译(' + skip + '):', String(text).slice(0, 40));
       return text;
     }
+    const cacheKey = String(text);
+    if (_trCache.has(cacheKey)) return _trCache.get(cacheKey);
     const result = await translate(text);
-    if (!result.ok || !result.text || result.text === text) return text;
-    return fixChinesePunctuation(result.text);
+    const out = (!result.ok || !result.text || result.text === text) ? text : fixChinesePunctuation(result.text);
+    if (_trCache.size >= TR_CACHE_MAX) _trCache.clear();
+    _trCache.set(cacheKey, out);
+    return out;
   };
 
-  return { isEnglish, fixChinesePunctuation, auto };
+  return {
+    isEnglish: isEnglish,
+    fixChinesePunctuation: fixChinesePunctuation,
+    auto: auto,
+    get lastError() { return _lastError; }
+  };
 })();
 
 // ============================================================
@@ -612,8 +657,17 @@ const OmniConfig = (function () {
           }
           * { box-sizing: border-box; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
+          /* 很多站点在 body 上设 user-select:none，会继承进 shadow DOM，
+             导致 iOS 长按输入框没有光标/粘贴菜单；这里显式放开 */
+          :host, .panel, .panel * { -webkit-user-select: text; user-select: text; }
+          input, textarea { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default; }
+          @media (max-width: 480px) {
+            input[type=text], input[type=password] { font-size: 16px; height: 38px; }
+          }
+
           .fab {
-            position: fixed; left: 24px; bottom: 22px; width: 48px; height: 48px; padding: 0;
+            position: fixed; left: 20px; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+            width: 48px; height: 48px; padding: 0;
             border: 0; border-radius: 50%; cursor: pointer;
             background: linear-gradient(180deg, var(--accent), var(--accent-2)); color: #FFFFFF; font-size: 18px; line-height: 1;
             box-shadow: 0 14px 30px -10px rgba(0,122,255,.62), 0 4px 10px -4px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.42);
@@ -626,7 +680,8 @@ const OmniConfig = (function () {
           .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.32); backdrop-filter: blur(2px); z-index: 2147483646; }
 
           .panel {
-            position: fixed; left: 24px; bottom: 78px; width: 340px; max-height: 78vh; overflow: auto;
+            position: fixed; left: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+            width: min(340px, calc(100vw - 32px)); max-height: 72vh; overflow: auto;
             background: var(--panel-bg); color: var(--ink);
             border: 1px solid var(--line-strong); border-radius: 20px;
             box-shadow: 0 40px 80px -28px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.75);
@@ -642,14 +697,14 @@ const OmniConfig = (function () {
             border-bottom: 1px solid var(--line);
             font-size: 13px; font-weight: 650; letter-spacing: -.01em;
           }
-          .close {
-            width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer;
-            border-radius: 8px; color: var(--ink-sub); background: var(--field);
-            font-size: 14px; line-height: 1; text-decoration: none;
-            transition: color .2s, background-color .2s, transform .15s;
+          .btn-close {
+            height: 34px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+            background: transparent; border: 1px solid transparent; color: var(--ink-sub);
+            font-size: 12px; font-weight: 600; letter-spacing: .01em;
+            transition: color .2s ease, background-color .2s ease;
           }
-          .close:hover { color: var(--accent); background: var(--accent-soft); }
-          .close:active { transform: scale(.92); }
+          .btn-close:hover { color: var(--ink); background: var(--field); }
+          .btn-close:active { transform: scale(.97); }
 
           .body { padding: 14px; }
           section { margin-bottom: 18px; }
@@ -669,6 +724,29 @@ const OmniConfig = (function () {
           input::placeholder { color: var(--ink-faint); }
           input:focus { border-color: var(--accent); background: var(--card-bg); box-shadow: 0 0 0 3px var(--accent-soft); }
 
+          .row { display: flex; gap: 6px; align-items: center; }
+          .row input { flex: 1 1 auto; min-width: 0; }
+          .paste {
+            flex: 0 0 auto; height: 34px; padding: 0 10px; border-radius: 10px; cursor: pointer;
+            border: 1px solid var(--line); background: var(--card-bg); color: var(--ink-sub);
+            font-size: 11px; font-weight: 600; white-space: nowrap;
+            transition: color .18s ease, border-color .18s ease, background-color .18s ease;
+          }
+          .paste:hover { color: var(--accent); border-color: var(--accent); }
+          .paste:active { transform: scale(.96); }
+
+          .btn-test {
+            height: 32px; padding: 0 13px; border-radius: 10px; cursor: pointer;
+            border: 1px solid var(--line-strong); background: var(--card-bg); color: var(--ink);
+            font-size: 11.5px; font-weight: 600;
+          }
+          .btn-test:hover { color: var(--accent); border-color: var(--accent); }
+          .btn-test:active { transform: scale(.97); }
+          .test-out {
+            flex: 1 1 auto; min-width: 0; font-size: 10.5px; line-height: 1.4;
+            color: var(--ink-faint); word-break: break-all;
+          }
+
           .engines { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; }
           .chk {
             display: inline-flex; align-items: center; gap: 6px; margin: 0;
@@ -682,7 +760,11 @@ const OmniConfig = (function () {
 
           .hint { margin: 8px 0 0; color: var(--ink-faint); font-size: 10.5px; line-height: 1.6; letter-spacing: .01em; }
 
-          .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+          .foot {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 12px 14px 14px; border-top: 1px solid var(--line);
+          }
+          .foot-actions { display: flex; gap: 8px; }
           .btn-save, .btn-reset {
             height: 34px; padding: 0 16px; border-radius: 11px; cursor: pointer;
             font-size: 12px; font-weight: 600; letter-spacing: .01em;
@@ -701,31 +783,42 @@ const OmniConfig = (function () {
       <button class="fab" title="Omni Extractor 配置">⚙</button>
       <div class="backdrop hidden"></div>
       <div class="panel hidden">
-        <div class="head">Omni Extractor 配置<a class="close" title="关闭">×</a></div>
+        <div class="head">Omni Extractor 配置</div>
         <div class="body">
           <section>
             <h4>GitHub API</h4>
             <label>Personal Access Token</label>
-            <input id="cfg-gh-token" type="text" placeholder="ghp_xxx 或 github_pat_xxx" value="${esc(gh.token)}">
+            <div class="row"><input id="cfg-gh-token" type="text" placeholder="ghp_xxx 或 github_pat_xxx" value="${esc(gh.token)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-gh-token">粘贴</button></div>
             <p class="hint">勾选 public_repo 权限；留空则匿名调用（60 次/小时）。</p>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn-test api-test" type="button">检测 Token</button>
+              <span class="test-out api-out"></span>
+            </div>
           </section>
           <section>
             <h4>翻译引擎</h4>
             <div class="engines">${engineChecks}</div>
             <label>百度 appid</label>
-            <input id="cfg-baidu-appid" type="text" value="${esc(tr.baidu.appid)}">
+            <div class="row"><input id="cfg-baidu-appid" type="text" value="${esc(tr.baidu.appid)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-baidu-appid">粘贴</button></div>
             <label>百度 secret</label>
-            <input id="cfg-baidu-secret" type="password" value="${esc(tr.baidu.secret)}">
+            <div class="row"><input id="cfg-baidu-secret" type="password" value="${esc(tr.baidu.secret)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-baidu-secret">粘贴</button></div>
             <label>腾讯云 SecretId</label>
-            <input id="cfg-tencent-id" type="text" value="${esc(tr.tencent.secretId)}">
+            <div class="row"><input id="cfg-tencent-id" type="text" value="${esc(tr.tencent.secretId)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-tencent-id">粘贴</button></div>
             <label>腾讯云 SecretKey</label>
-            <input id="cfg-tencent-key" type="password" value="${esc(tr.tencent.secretKey)}">
+            <div class="row"><input id="cfg-tencent-key" type="password" value="${esc(tr.tencent.secretKey)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-tencent-key">粘贴</button></div>
             <p class="hint">仅勾选且填写密钥的引擎会启用；Google 无需密钥、恒可用。</p>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn-test" type="button">测试翻译</button>
+              <span class="test-out"></span>
+            </div>
           </section>
         </div>
         <div class="foot">
-          <button class="btn-reset">重置</button>
-          <button class="btn-save">保存</button>
+          <button class="btn-close" type="button" title="关闭配置面板">关闭</button>
+          <div class="foot-actions">
+            <button class="btn-reset" type="button">重置</button>
+            <button class="btn-save" type="button">保存</button>
+          </div>
         </div>
       </div>
     `;
@@ -752,7 +845,96 @@ const OmniConfig = (function () {
     const close = () => { panel.classList.add('hidden'); backdrop.classList.add('hidden'); };
     fab.addEventListener('click', open);
     backdrop.addEventListener('click', close);
-    shadow.querySelector('.close').addEventListener('click', close);
+    shadow.querySelector('.btn-close').addEventListener('click', close);
+
+    // GitHub Token 自检：显示是否认证、剩余额度、401/403 等真实状态
+    const apiBtn = shadow.querySelector('.api-test');
+    if (apiBtn) apiBtn.addEventListener('click', () => {
+      const out = shadow.querySelector('.api-out');
+      const token = (shadow.querySelector('#cfg-gh-token').value || '').trim();
+      out.style.color = 'var(--ink-faint)';
+      out.textContent = '检测中…';
+      if (typeof GM_xmlhttpRequest !== 'function') { out.textContent = '当前环境不支持 GM 请求'; return; }
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url: 'https://api.github.com/rate_limit',
+        headers: Object.assign(
+          { 'Accept': 'application/vnd.github+json', 'User-Agent': 'Omni-Extractor' },
+          token ? { 'Authorization': 'Bearer ' + token } : {}
+        ),
+        timeout: 12000,
+        onload: (resp) => {
+          try {
+            const j = JSON.parse(resp.responseText || '{}');
+            if (resp.status === 200) {
+              const core = (j.resources && j.resources.core) || {};
+              out.style.color = 'var(--pos)';
+              out.textContent = (token ? '已认证' : '匿名') + ' · 剩余 ' + (core.remaining != null ? core.remaining : '?') + '/' + (core.limit != null ? core.limit : '?');
+            } else if (resp.status === 401) {
+              out.style.color = '#FF3B30'; out.textContent = 'Token 无效或已过期 (401)';
+            } else if (resp.status === 403 || resp.status === 429) {
+              out.style.color = '#FF3B30'; out.textContent = '已限流 (' + resp.status + ')，等额度重置';
+            } else {
+              out.style.color = '#FF3B30'; out.textContent = 'HTTP ' + resp.status;
+            }
+          } catch (e) { out.style.color = '#FF3B30'; out.textContent = '返回解析失败'; }
+        },
+        onerror: () => { out.style.color = '#FF3B30'; out.textContent = '网络错误'; },
+        ontimeout: () => { out.style.color = '#FF3B30'; out.textContent = '请求超时'; }
+      });
+    });
+
+    // 翻译自检：直接显示成功样例或最后一个错误（百度 54001 = 签名/密钥不匹配）
+    shadow.querySelector('.btn-test').addEventListener('click', async () => {
+      const btn = shadow.querySelector('.btn-test');
+      const out = shadow.querySelector('.test-out');
+      btn.textContent = '测试中…';
+      out.style.color = 'var(--ink-faint)';
+      out.textContent = '';
+      const sample = 'Hello world, this is a translation test from Omni Extractor.';
+      const zh = await OmniTranslator.auto(sample);
+      const ok = !!zh && zh !== sample && /[\u4e00-\u9fff]/.test(zh);
+      if (ok) {
+        out.style.color = 'var(--pos)';
+        out.textContent = '成功：' + zh.slice(0, 16);
+      } else {
+        out.style.color = '#FF3B30';
+        const err = OmniTranslator.lastError || '引擎未返回中文';
+        out.textContent = '失败：' + err.slice(0, 42);
+      }
+      btn.textContent = '测试翻译';
+    });
+    // Esc 关闭（只在面板打开时生效）
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) close();
+    }, true);
+
+    // 每个输入框配一个「粘贴」按钮：iOS 长按菜单不可用时的兜底
+    shadow.querySelectorAll('.paste').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const input = shadow.querySelector('#' + btn.getAttribute('data-for'));
+        if (!input) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              input.value = text.trim();
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              btn.textContent = '已粘贴';
+            } else {
+              btn.textContent = '剪贴板为空';
+            }
+          } else {
+            throw new Error('clipboard.readText 不可用');
+          }
+        } catch (e) {
+          // 读不到剪贴板：聚焦输入框并提示长按
+          input.focus();
+          btn.textContent = '请长按输入框粘贴';
+        }
+        setTimeout(() => { btn.textContent = '粘贴'; }, 1600);
+      });
+    });
 
     shadow.querySelector('.btn-save').addEventListener('click', () => {
       const token = shadow.querySelector('#cfg-gh-token').value.trim();
@@ -1094,12 +1276,13 @@ const OmniDesign = (function () {
       background: #FFFFFF; border-radius: 10px; overflow: hidden; padding: 6px;
     }
     .qr-canvas-holder canvas, .custom-qr-canvas-holder canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; }
-    .metric.full-width:hover .qr-popup { opacity: 1; transform: none; pointer-events: auto; }
+    .metric.full-width:hover .qr-popup,
+    .qr-popup.qr-open { opacity: 1; transform: none; pointer-events: auto; }
 
     /* ── 描述卡 ──────────────────────────────────────── */
     .desc-card { margin-bottom: 12px; padding: 12px 13px 13px; border-radius: var(--r-card); background: var(--card-bg); border: 1px solid var(--line); box-shadow: var(--sh-card); }
     .desc-text {
-      max-height: 116px; overflow-y: auto; padding-right: 4px;
+      max-height: 200px; overflow-y: auto; padding-right: 4px;
       font-size: 12.5px; line-height: 1.72; color: var(--ink-sub);
       scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
     }
@@ -1191,6 +1374,51 @@ const OmniDesign = (function () {
       .panel { right: 12px; bottom: 12px; width: calc(100vw - 24px); height: calc(100vh - 24px); max-height: none; }
       .launcher { right: 12px; bottom: 12px; }
     }
+
+        .metric.full-width.custom-link-card { padding-right: 0; }
+        .custom-link-card { display: flex; gap: 8px; align-items: center; }
+        .custom-link-card > div { min-width: 0; flex: 1 1 auto; }
+        .custom-link-input {
+          display: block; width: 100%; min-width: 0; height: 34px; padding: 0 12px;
+          border: 1px solid var(--line); border-radius: 10px;
+          background: var(--field); color: var(--ink);
+          font-family: var(--mono); font-size: 11.5px; letter-spacing: .01em; outline: none;
+          transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+        }
+        .custom-link-input:focus { border-color: var(--accent); background: var(--card-bg-hi); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .custom-link-input::placeholder { color: var(--ink-faint); }
+        .custom-link-btn {
+          flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+          color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 10px; cursor: pointer;
+          transition: background-color .18s ease, color .18s ease, transform .15s ease;
+        }
+        .custom-link-btn:hover { background: var(--accent); color: var(--accent-on); }
+        .custom-link-btn:active { transform: scale(.94); }
+        .custom-link-btn svg { width: 13px; height: 13px; display: block; }
+
+        .memo-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 13px 13px !important; }
+        .memo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .memo-count { font-family: var(--mono); font-size: 9px; letter-spacing: .04em; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+        .memo-input {
+          display: block; width: 100%; min-width: 0; min-height: 68px; max-height: 150px; padding: 9px 12px;
+          border: 1px solid var(--line); border-radius: 10px; resize: vertical;
+          background: var(--field); color: var(--ink);
+          font-family: var(--sans); font-size: 12.5px; line-height: 1.55; outline: none;
+          transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+        }
+        .memo-input:focus { border-color: var(--accent); background: var(--card-bg-hi); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .memo-input::placeholder { color: var(--ink-faint); }
+
+        .custom-link-card:hover .custom-qr-popup { opacity: 1; transform: none; pointer-events: auto; }
+        .custom-qr-popup {
+          position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 30;
+          width: 148px; padding: 9px; background: var(--paper-2);
+          border: 1px solid var(--line); border-radius: 16px;
+          box-shadow: 0 24px 48px -20px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.12);
+          opacity: 0; transform: translateY(6px) scale(.97); pointer-events: none;
+          transition: opacity .2s ease, transform .2s ease;
+        }
+        .custom-qr-popup.qr-active { opacity: 1; transform: none; pointer-events: auto; }
   `;
 
   // hex → rgba，用于派生强调色薄雾
@@ -1236,7 +1464,12 @@ const OmniCard = (function () {
 
   const F = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif';
   const MN = '"SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
-  const W = 750, PAD = 40, R = 36;
+  let W = 750;                              // 当前排版宽度（按内容多少动态缩放）
+  const W_BASE = 750, PAD = 40, R = 36;     // 设计基准（375pt 宽 @2x）
+  const OUT_W = 1125, OUT_H = 2436;       // 导出尺寸：iPhone X 全屏 375×812 @3x
+  const SCALE = OUT_W / W;                // 1.5
+  const H_DESIGN = OUT_H / SCALE;         // 1624 设计高度（= 812pt）
+  const R_OUT = 0;                        // 全屏导出用直角（想保留圆角卡片改成 36）
   const INK = '#1D1D1F', SUB = '#6E6E73', FAINT = '#A1A1A6';
   const LINE = 'rgba(0,0,0,0.08)', CARD = 'rgba(255,255,255,0.72)';
 
@@ -1559,6 +1792,27 @@ const OmniCard = (function () {
     return yy - y + lines.length * lh + 2;
   };
 
+  // 键值网格：2 列，key 小字 + value 粗体，用来塞开发者/版本/平台等元信息
+  const bKv = (ctx, y, blk, draw, m) => {
+    let yy = y + bSection(ctx, y, blk.label, draw, m.accent);
+    const items = (blk.items || []).filter((it) => it && it.v).slice(0, blk.max || 8);
+    if (!items.length) return yy - y;
+    const cols = 2, rowH = 44, gapX = 18;
+    const cw = (W - PAD * 2 - gapX) / cols;
+    if (draw) {
+      ctx.textAlign = 'left';
+      items.forEach((it, i) => {
+        const cx = PAD + (i % cols) * (cw + gapX);
+        const cy = yy + Math.floor(i / cols) * rowH;
+        setFont(ctx, '500 10.5px ' + F, FAINT, 0.5);
+        ctx.fillText(clip(String(it.k), 14), cx, cy + 12);
+        setFont(ctx, '600 13px ' + F, INK, 0.1);
+        ctx.fillText(clip(String(it.v), 24), cx, cy + 31);
+      });
+    }
+    return yy - y + Math.ceil(items.length / cols) * rowH;
+  };
+
   const bChips = (ctx, y, blk, draw, m) => {
     let yy = y + bSection(ctx, y, blk.label, draw, m.accent);
     const items = (blk.items || []).filter(Boolean).slice(0, blk.max || 14);
@@ -1734,25 +1988,27 @@ const OmniCard = (function () {
   };
 
   // ── 背景 ────────────────────────────────────────────────
-  const paintBg = (ctx, H, m) => {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
+  const paintBg = (ctx, w, h, radius, m) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#FCFCFE'); g.addColorStop(0.55, '#F7F7FA'); g.addColorStop(1, '#F1F1F6');
-    ctx.fillStyle = g; rr(ctx, 0, 0, W, H, R); ctx.fill();
+    ctx.fillStyle = g; rr(ctx, 0, 0, w, h, radius); ctx.fill();
 
-    ctx.save(); rr(ctx, 0, 0, W, H, R); ctx.clip();
-    const glow = ctx.createRadialGradient(W * 0.18, -40, 0, W * 0.18, -40, 560);
+    ctx.save(); rr(ctx, 0, 0, w, h, radius); ctx.clip();
+    const gy = -h * 0.025, gr = h * 0.345;
+    const glow = ctx.createRadialGradient(w * 0.18, gy, 0, w * 0.18, gy, gr);
     glow.addColorStop(0, rgba(m.accent, 0.20));
     glow.addColorStop(0.55, rgba(m.accent2 || m.accent, 0.07));
     glow.addColorStop(1, rgba(m.accent, 0));
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = 1;
-    rr(ctx, 0.5, 0.5, W - 1, H - 1, R); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = Math.max(1, h / H_DESIGN);
+    rr(ctx, 0.5, 0.5, w - 1, h - 1, radius); ctx.stroke();
   };
 
   // ── 主流程 ──────────────────────────────────────────────
-  const render = async (model) => {
+  let _renderChain = Promise.resolve();
+  const renderOnce = async (model) => {
     const m = Object.assign({}, model);
     m.accent = m.accent || '#007AFF';
     m.accent2 = m.accent2 || m.accent;
@@ -1763,78 +2019,298 @@ const OmniCard = (function () {
     ]);
     m._icon = icon; m._qr = qr;
 
-    // 量高
-    const probe = document.createElement('canvas').getContext('2d');
-    let y = PAD;
-    const steps = [];
-    const push = (name, fn, gap) => { steps.push({ name: name, fn: fn, gap: gap }); };
+    // ── 版式自适应 ───────────────────────────────────────────
+    // 卡片高度固定为全屏：内容少 → 把字号/间距整体放大（W 收窄、绘制比例变大）；
+    // 内容多 → 保持原尺寸，必要时压间隙/等比缩小。
+    const H_RATIO = OUT_H / OUT_W;    // 2.1653，设计高度 / 设计宽度
 
-    push('header', (c, yy, d) => bHeader(c, yy, m, d), 26);
-    push('hero', (c, yy, d) => bHero(c, yy, m, d), 26);
-    push('rule', (c, yy, d) => { if (d) { c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(PAD, yy); c.lineTo(W - PAD, yy); c.stroke(); } return 0; }, 22);
-    push('kpis', (c, yy, d) => bKpis(c, yy, m, d), (m.kpis && m.kpis.length ? 26 : 0));
+    const buildSteps = () => {
+      const steps = [];
+      const push = (name, fn, gap) => { steps.push({ name: name, fn: fn, gap: gap }); };
+      push('header', (c, yy, d) => bHeader(c, yy, m, d), 26);
+      push('hero', (c, yy, d) => bHero(c, yy, m, d), 26);
+      push('rule', (c, yy, d) => { if (d) { c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(PAD, yy); c.lineTo(W - PAD, yy); c.stroke(); } return 0; }, 22);
+      push('kpis', (c, yy, d) => bKpis(c, yy, m, d), (m.kpis && m.kpis.length ? 26 : 0));
+      (m.blocks || []).forEach((blk, bi) => {
+        if (!blk || (!blk.text && (!blk.items || !blk.items.length))) return;
+        const nm = (blk.type || 'text') + ':' + (blk.label || bi);
+        if (blk.type === 'kv') push(nm, (c, yy, d) => bKv(c, yy, blk, d, m), 18);
+        else if (blk.type === 'chips') push(nm, (c, yy, d) => bChips(c, yy, blk, d, m), 18);
+        else if (blk.type === 'bars') push(nm, (c, yy, d) => bBars(c, yy, blk, d, m), 18);
+        else if (blk.type === 'list') push(nm, (c, yy, d) => bList(c, yy, blk, d, m), 18);
+        else push(nm, (c, yy, d) => bText(c, yy, blk, d, m), 18);
+      });
+      if (m._qr) push('qr', (c, yy, d) => bQr(c, yy, m, d), 24);
+      push('footer', (c, yy, d) => bFooter(c, yy, m, d), 0);
+      return steps;
+    };
 
-    (m.blocks || []).forEach((blk, bi) => {
-      if (!blk || (!blk.text && (!blk.items || !blk.items.length))) return;
-      const nm = (blk.type || 'text') + ':' + (blk.label || bi);
-      if (blk.type === 'chips') push(nm, (c, yy, d) => bChips(c, yy, blk, d, m), 18);
-      else if (blk.type === 'bars') push(nm, (c, yy, d) => bBars(c, yy, blk, d, m), 18);
-      else if (blk.type === 'list') push(nm, (c, yy, d) => bList(c, yy, blk, d, m), 18);
-      else push(nm, (c, yy, d) => bText(c, yy, blk, d, m), 18);
-    });
+    // 在给定缩放倍数下量一次版面（W 变窄 = 字号变大）
+    const measureAt = (z) => {
+      W = W_BASE / z;
+      const probe = document.createElement('canvas').getContext('2d');
+      let y = PAD;
+      const steps = buildSteps();
+      const plan = [];
+      for (const st of steps) {
+        const h = st.fn(probe, y, false);
+        plan.push({ name: st.name, y: Math.round(y), h: Math.round(h), gap: st.gap });
+        y += h + st.gap;
+      }
+      const contentH = Math.max(Math.ceil(y + PAD - 12), 420);
+      return { z: z, W: W, steps: steps, plan: plan, contentH: contentH, H: W * H_RATIO };
+    };
 
-    if (m._qr) push('qr', (c, yy, d) => bQr(c, yy, m, d), 24);
-    push('footer', (c, yy, d) => bFooter(c, yy, m, d), 0);
-
-    const plan = [];
-    for (const s of steps) {
-      const h = s.fn(probe, y, false);
-      plan.push({ name: s.name, y: Math.round(y), h: Math.round(h), gap: s.gap });
-      y += h + s.gap;
+    // 量一次基线：内容越少，字号/间距放得越大（上限 1.75×，再大 QR 会喧宾夺主）
+    let fit = measureAt(1);
+    // 目标：内容占满约 90% 高度，剩下 10% 作为上下呼吸空间再分到间隙
+    let zoom = Math.min(1.75, Math.max(1, (H_DESIGN * 0.92) / fit.contentH));
+    fit = measureAt(zoom);
+    let guard = 0;
+    while (fit.contentH > fit.H && zoom > 1.02 && guard < 4) {
+      zoom = 1 + (zoom - 1) * 0.78;   // 换行变多放不下时逐步回落
+      fit = measureAt(zoom);
+      guard++;
     }
-    const H = Math.max(Math.ceil(y + PAD - 12), 420);
+    if (fit.contentH > fit.H) fit = measureAt(1);
+
+    const steps = fit.steps;
+    const plan = fit.plan;
+    const H_avail = fit.H;
+    let contentH = fit.contentH;
+    let scale = OUT_W / fit.W;
+    let yStart = PAD;
+
+    // -12 是量高公式里预留的尾部像素，扣掉它才能保住底部 PAD 留白
+    const extra = H_avail - contentH - 12;
+    if (extra > 0) {
+      // 60% 的余量分给间隙（单个最多 +40），40% 作为上下留白，避免版面被拉散
+      const posGaps = steps.filter((st) => st.gap > 0);
+      const CAP = 40;
+      let remain = extra * 0.6;
+      for (let round = 0; round < 6 && remain > 0.5; round++) {
+        const share = remain / (posGaps.length || 1);
+        let used = 0;
+        posGaps.forEach((st) => {
+          const added = st._added || 0;
+          const can = Math.min(share, CAP - added);
+          if (can > 0.01) { st.gap += can; st._added = added + can; used += can; }
+        });
+        remain -= used;
+        if (used < 0.5) break;
+      }
+      yStart = PAD + remain / 2;
+    } else if (extra < 0) {
+      // 超高：先压间隙，实在放不下才整体等比缩小（左右留边，绝不裁切）
+      const gapSum = steps.reduce((a, st) => a + st.gap, 0) || 1;
+      const keep = Math.max(0, 1 + extra / gapSum);
+      steps.forEach((st) => { st.gap = st.gap * keep; });
+      const afterGap = contentH - gapSum * (1 - keep);
+      if (afterGap > H_avail) scale = scale * (H_avail / afterGap);
+      contentH = Math.min(afterGap, H_avail);
+    }
+
     OmniCard._plan = plan;
-    OmniCard._height = H;
+    OmniCard._height = OUT_H;
+    OmniCard._zoom = fit.z;
+    OmniCard._stats = { H_avail: Math.round(H_avail), contentH: Math.round(contentH), yStart: Math.round(yStart) };
+    OmniCard._contentH = contentH;
+    const probe2 = document.createElement('canvas').getContext('2d');
+    let _yy = yStart;
+    OmniCard._layout = steps.map((st) => {
+      const hh = st.fn(probe2, _yy, false);
+      const o = { name: st.name, y: Math.round(_yy), h: Math.round(hh), gap: Math.round(st.gap) };
+      _yy += hh + st.gap;
+      return o;
+    });
+    OmniCard._bottom = Math.round(_yy);
 
     const cvs = document.createElement('canvas');
-    cvs.width = W; cvs.height = H;
+    cvs.width = OUT_W; cvs.height = OUT_H;
     const ctx = cvs.getContext('2d');
-    paintBg(ctx, H, m);
+    paintBg(ctx, OUT_W, OUT_H, R_OUT, m);
 
     ctx.save();
-    rr(ctx, 0, 0, W, H, R); ctx.clip();
-    y = PAD;
-    for (const s of steps) { y += s.fn(ctx, y, true) + s.gap; }
+    ctx.translate((OUT_W - fit.W * scale) / 2, 0);
+    ctx.scale(scale, scale);
+    rr(ctx, 0, 0, fit.W, H_avail, R_OUT / scale); ctx.clip();
+    let y = yStart;
+    for (const st of steps) { y += st.fn(ctx, y, true) + st.gap; }
     ctx.restore();
 
+    W = W_BASE;
     return cvs;
   };
 
-  const save = (cvs, filename) => new Promise((resolve) => {
-    cvs.toBlob((blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename || 'ShareCard.png';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      resolve(true);
-    }, 'image/png');
+  // 移动端（iOS/WKWebView）对图片剪贴板支持极不稳定，这里做成三层降级：
+  // 剪贴板 → 系统分享面板（可拷贝） → 预览图长按保存
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '')
+    || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+
+  const canvasToBlob = (cvs) => new Promise((resolve, reject) => {
+    try {
+      if (cvs && typeof cvs.toBlob === 'function') {
+        cvs.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob returned null'))), 'image/png');
+        return;
+      }
+      const dataUrl = cvs.toDataURL('image/png');
+      const bin = atob(String(dataUrl).split(',')[1] || '');
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      resolve(new Blob([bytes], { type: 'image/png' }));
+    } catch (e) { reject(e); }
   });
 
-  const copy = async (cvs) => {
+  // 兜底预览：图片放在 light DOM 里，长按可「存储到照片 / 拷贝」
+  const previewImage = (blob) => new Promise((resolve) => {
+    let url = '';
+    try { url = URL.createObjectURL(blob); } catch (e) { resolve(false); return; }
+    const host = document.createElement('div');
+    host.setAttribute('data-omni-card-preview', '1');
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(10,12,16,.76);'
+      + 'display:flex;align-items:center;justify-content:center;padding:18px;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:18px;padding:14px 14px 12px;max-width:94vw;max-height:90vh;'
+      + 'overflow:auto;text-align:center;font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;'
+      + 'box-shadow:0 24px 60px -24px rgba(0,0,0,.5);';
+    box.innerHTML = '<div style="font-size:12.5px;font-weight:650;color:#1d1d1f;margin-bottom:8px;">长按图片 &rarr; 存储到照片 / 拷贝</div>'
+      + '<img src="' + url + '" style="max-width:82vw;max-height:60vh;display:block;border-radius:10px;margin:0 auto;'
+      + '-webkit-touch-callout:default;user-select:auto;pointer-events:auto;">'
+      + '<div style="margin-top:8px;font-size:10.5px;line-height:1.5;color:#8d939c;">当前浏览器不支持直接写剪贴板，请用系统菜单保存或拷贝</div>'
+      + '<button type="button" style="margin-top:11px;padding:7px 18px;border-radius:10px;border:0;background:#007AFF;'
+      + 'color:#fff;font-size:12.5px;font-weight:600;">关闭</button>';
+    host.appendChild(box);
+    (document.body || document.documentElement).appendChild(host);
+    // 立刻返回：「复制图片」按钮立即显示「长按保存」，弹窗由用户自行关闭
+    resolve(true);
+    const close = () => {
+      host.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+    };
+    host.addEventListener('click', (ev) => { if (ev.target === host) close(); });
+    const btn = box.querySelector('button');
+    if (btn) btn.addEventListener('click', close);
+  });
+
+  const shareImage = async (blob, filename) => {
+    if (!navigator.share || typeof File === 'undefined') return false;
     try {
-      const blob = await new Promise((res) => cvs.toBlob(res, 'image/png'));
-      if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        return true;
-      }
-    } catch (e) { console.warn('[OmniCard] clipboard failed:', e); }
-    return false;
+      const file = new File([blob], filename || 'ShareCard.png', { type: 'image/png' });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) return false;
+      await navigator.share({ files: [file], title: '分享卡片' });
+      return true;
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;   // 用户取消 → 交给上层标记「已取消」
+      console.warn('[OmniCard] share failed:', e);
+      return false;
+    }
   };
 
-  return { render: render, save: save, copy: copy, loadImage: loadImage, genQR: genQR, W: W };
+  const render = (model) => {
+    const next = _renderChain.then(() => renderOnce(model));
+    _renderChain = next.then(() => {}, () => {});
+    return next;
+  };
+
+  const save = async (cvs, filename) => {
+    let blob = null;
+    try { blob = await canvasToBlob(cvs); } catch (e) { console.warn('[OmniCard] export failed:', e); return false; }
+    const name = filename || 'ShareCard.png';
+    // iOS / WKWebView 里 a[download] 点了没反应：改走分享面板，再退化为长按保存
+    if (isIOS()) {
+      try { if (await shareImage(blob, name)) return true; }
+      catch (e) { if (e && e.name === 'AbortError') return false; }
+      await previewImage(blob);
+      return true;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return true;
+  };
+
+  const copy = async (cvs) => {
+    // ① 剪贴板：ClipboardItem 里放 Promise（Safari 要求同步构造、在用户手势内调用）
+    try {
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToBlob(cvs) })]);
+        return { ok: true, mode: 'clipboard' };
+      }
+    } catch (e) { console.warn('[OmniCard] clipboard image failed:', e); }
+
+    let blob = null;
+    try { blob = await canvasToBlob(cvs); } catch (e) { console.warn('[OmniCard] canvas toBlob failed:', e); }
+
+    // ② 系统分享面板：iOS 里可以直接「拷贝」图片
+    if (blob) {
+      try { if (await shareImage(blob, 'ShareCard.png')) return { ok: true, mode: 'share' }; }
+      catch (e) { if (e && e.name === 'AbortError') return { ok: false, mode: 'cancelled' }; }
+    }
+
+    // ③ 预览图：长按保存 / 拷贝
+    if (blob) { await previewImage(blob); return { ok: true, mode: 'preview' }; }
+    return { ok: false, mode: 'unsupported' };
+  };
+
+  // 按钮文案：支持旧调用（布尔）与新结果对象
+  const label = (res) => {
+    if (res === true) return '已复制';
+    if (res && res.ok) {
+      if (res.mode === 'share') return '已分享';
+      if (res.mode === 'preview') return '长按保存';
+      return '已复制';
+    }
+    return (res && res.mode === 'cancelled') ? '已取消' : '不支持';
+  };
+
+  return { render: render, save: save, copy: copy, label: label, preview: previewImage, loadImage: loadImage, genQR: genQR, W: W };
 })();
 
+
+// ============================================================
+// 主题管理（6 个站点共用一份，避免各写一遍）
+// ============================================================
+const OmniTheme = {
+  create(key, state) {
+    return {
+      init(hostElement) {
+        if (state.isDarkMode === null) {
+          const stored = (typeof GM_getValue === 'function') ? GM_getValue(key, null) : null;
+          state.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        }
+        this.apply(hostElement);
+      },
+      toggle(hostElement) {
+        state.isDarkMode = !state.isDarkMode;
+        if (typeof GM_setValue === 'function') GM_setValue(key, state.isDarkMode);
+        this.apply(hostElement);
+      },
+      apply(hostElement) {
+        if (!hostElement) return;
+        if (state.isDarkMode) hostElement.classList.add('dark');
+        else hostElement.classList.remove('dark');
+      }
+    };
+  }
+};
+
+// ============================================================
+// 渲染兜底：面板模板抛错时给出可见提示，避免整块 UI 静默消失
+// ============================================================
+const OmniPanelFallback = {
+  html(err) {
+    const msg = String((err && err.message) || err || '').replace(/[<>&]/g, '').slice(0, 120);
+    return '<aside style="position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;'
+      + 'background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;'
+      + 'box-shadow:0 20px 44px -22px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;">'
+      + '<div style="font-size:13px;font-weight:650;margin-bottom:6px;">解析失败</div>'
+      + '<div style="font-size:12px;line-height:1.5;color:#5b6068;">页面结构可能已改版，刷新后可重试一次。</div>'
+      + '<div style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#8d939c;word-break:break-all;">' + msg + '</div>'
+      + '</aside>';
+  }
+};
 
 // ============================================================
 // Steam Game Extractor
@@ -2163,8 +2639,8 @@ const OmniCard = (function () {
       }
 
       d.description = apiData?.short_description || '';
-      if (d.description.length > 300) {
-        d.description = d.description.slice(0, 297) + '...';
+      if (d.description.length > 1000) {
+        d.description = d.description.slice(0, 997) + '...';
       }
 
       d.aboutGame = '';
@@ -2272,17 +2748,7 @@ const OmniCard = (function () {
   // ══════════════════════════════════════════════
   // Module 5: ThemeManager
   // ══════════════════════════════════════════════
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
 
   // ══════════════════════════════════════════════
   // Module 6: View
@@ -2475,9 +2941,16 @@ const OmniCard = (function () {
       const blocks = [];
       if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 4 });
       if (data.languages) blocks.push({ type: 'chips', label: '支持语言', items: split(data.languages), max: 10 });
-      if (data.publisher || data.releaseDate || data.platforms) {
-        blocks.push({ type: 'text', label: '发行信息', text: [data.publisher, data.releaseDate, data.platforms].filter(Boolean).join(' · '), maxLines: 2 });
-      }
+      const meta = [
+        { k: '开发商', v: data.developer },
+        { k: '发行商', v: data.publisher },
+        { k: '发行日期', v: data.releaseDate },
+        { k: '平台', v: data.platforms },
+        { k: '玩家评测', v: [data.reviewScoreDisplay, data.reviewCount].filter(Boolean).join(' · ') }
+      ].filter((it) => it.v && it.v !== '未展示');
+      if (meta.length) blocks.push({ type: 'kv', label: '发行信息', items: meta });
+      if (data.userTags && data.userTags.length) blocks.push({ type: 'chips', label: '用户标签', items: data.userTags, max: 10 });
+      if (data.systemRequirements) blocks.push({ type: 'text', label: '系统需求', text: data.systemRequirements, maxLines: 4 });
       return OmniCard.render({
         badge: 'Steam',
         id: data.appId ? 'APPID ' + data.appId : '',
@@ -2593,7 +3066,7 @@ const OmniCard = (function () {
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (span) span.textContent = ok ? '\u5df2\u590d\u5236' : '\u4e0d\u652f\u6301';
+            if (span) span.textContent = OmniCard.label(ok);
             setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '\u590d\u5236\u56fe\u7247'; }, 2000);
           } catch (e) {
             if (span) span.textContent = '\u5931\u8d25';
@@ -2637,14 +3110,31 @@ const OmniCard = (function () {
     async execute(delay = 0) {
       if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
       STATE.renderTimer = setTimeout(async () => {
-        const rawData = await SteamExtractor.run();
-        const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, appId: rawData.appId, review: rawData.reviewScoreDisplay });
+        let rawData;
+        try {
+          rawData = await SteamExtractor.run();
+        } catch (err) {
+          console.error('[SteamExtractor] 抽取失败:', err);
+          const _host = this.createHost();
+          _host.innerHTML = OmniPanelFallback.html(err);
+          return;
+        }
+        const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, appId: rawData.appId, review: rawData.reviewScoreDisplay,
+          desc: (rawData.description || '').length, about: (rawData.aboutGame || '').length });
         if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) return;
 
         STATE.lastDataHash = dataHash;
         const shadow = this.createHost();
-        shadow.innerHTML = View.build(rawData);
-        InteractionController.bind(shadow, rawData);
+        try {
+                  shadow.innerHTML = View.build(rawData);
+                  InteractionController.bind(shadow, rawData);
+                } catch (err) {
+                  console.error('[OmniExtractor] 面板渲染失败:', err);
+                  shadow.innerHTML = OmniPanelFallback.html(err);
+                  const _p = shadow.querySelector('.panel'), _l = shadow.querySelector('.launcher');
+                  if (_p && _l) { _l.hidden = true; _p.hidden = false; }
+                  return;
+                }
 
         const launcher = shadow.querySelector('.launcher');
         const panel = shadow.querySelector('.panel');
@@ -2657,7 +3147,6 @@ const OmniCard = (function () {
             const el = selector && shadow.querySelector(selector);
             if (el) el.textContent = rawData[key];
           };
-          await update('name', 'h1');
           await update('description', '.app-desc-text');
           await update('aboutGame', '.about-text');
         })();
@@ -3078,7 +3567,7 @@ const OmniCard = (function () {
       // Description
       const descHtml = this._safePath(ds5, [1, 2, 12, 0, 0, 1]) || this._safePath(ds5, [1, 2, 72, 0, 1]) || jsonLd?.description || meta?.description || '';
       d.description = Utils.stripHtml(descHtml);
-      if (d.description.length > 300) d.description = d.description.slice(0, 297) + '...';
+      if (d.description.length > 1000) d.description = d.description.slice(0, 997) + '...';
 
       // What's New
       const whatsNewHtml = this._safePath(ds5, [1, 2, 142, 1, 1]) || '';
@@ -3156,17 +3645,7 @@ const OmniCard = (function () {
   // ══════════════════════════════════════════════
   // Module 5: ThemeManager
   // ══════════════════════════════════════════════
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
 
   // ══════════════════════════════════════════════
   // Module 6: View
@@ -3363,6 +3842,13 @@ const OmniCard = (function () {
       if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 4 });
       if (data.whatsNew) blocks.push({ type: 'text', label: '新功能', text: data.whatsNew, maxLines: 3 });
       if (data.iapInfo) blocks.push({ type: 'text', label: '应用内购买', text: data.iapInfo, maxLines: 2 });
+      const meta = [
+        { k: '更新日期', v: data.lastUpdated },
+        { k: '内容分级', v: data.contentRating },
+        { k: '系统要求', v: data.requiresAndroid },
+        { k: '开发者', v: data.developer }
+      ].filter((it) => it.v && it.v !== '未展示');
+      if (meta.length) blocks.push({ type: 'kv', label: '应用信息', items: meta });
       return OmniCard.render({
         badge: 'Google Play',
         id: data.appId ? 'PKG ' + data.appId : '',
@@ -3478,7 +3964,7 @@ const OmniCard = (function () {
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (span) span.textContent = ok ? '已复制' : '不支持';
+            if (span) span.textContent = OmniCard.label(ok);
             setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '复制图片'; }, 2000);
           } catch (e) {
             if (span) span.textContent = '失败';
@@ -3524,14 +4010,23 @@ const OmniCard = (function () {
       STATE.renderTimer = setTimeout(async () => {
         try {
           console.log('[GooglePlayExtractor] Starting extraction...');
-          const rawData = await GooglePlayExtractor.run();
+          let rawData;
+          try {
+            rawData = await GooglePlayExtractor.run();
+          } catch (err) {
+            console.error('[GooglePlayExtractor] 抽取失败:', err);
+            const _host = this.createHost();
+            _host.innerHTML = OmniPanelFallback.html(err);
+            return;
+          }
           if (!rawData) {
             console.log('[GooglePlayExtractor] No data returned (not a detail page or fetch failed)');
             return;
           }
           console.log('[GooglePlayExtractor] Data extracted:', rawData.name, '| Package:', rawData.appId);
 
-          const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, appId: rawData.appId, rating: rawData.ratingDisplay });
+          const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, appId: rawData.appId, rating: rawData.ratingDisplay,
+            desc: (rawData.description || '').length, whatsNew: (rawData.whatsNew || '').length });
           if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) {
             console.log('[GooglePlayExtractor] Data unchanged, skipping render');
             return;
@@ -3562,8 +4057,7 @@ const OmniCard = (function () {
               const el = selector && shadow.querySelector(selector);
               if (el) el.textContent = rawData[key];
             };
-            await update('name', 'h1');
-            await update('description', '.app-desc-text');
+              await update('description', '.app-desc-text');
             await update('whatsNew', '.whats-new-text');
           })();
         } catch (err) {
@@ -3624,17 +4118,41 @@ const CONFIG = {
   };
  
   const I18N_DICT = {
-    developer: ['seller', '销售商', 'デベロッパ', '개발자', '판매者', 'anbieter', 'éditeur', 'desarrollador', 'sviluppatore', 'developer'],
-    compatibility: ['compatibility', '兼容性', '互換性', '호환性', 'kompatibilität', 'compatibilité', 'compatibilidad', 'compatibilità'],
-    iap: ['in-app purchases', 'app 内购买项目', 'app 内购买', '应用内购买', 'app内课金', '内购', '应用内购买项目', '인앱 결제', '인앱구매', '앱 内 구입', '앱내구입', 'in-app-käufe', 'achats intégrés', 'compras dentro de the app', 'acquisti in-app'],
-    languages: ['language', 'languages', '语言', '言語', '언어', 'sprache', 'sprachen', 'langue', 'langues', 'idioma', 'idiomas', 'lingua'],
-    size: ['size', '大小', 'サイズ', '크기', 'größe', 'taille', 'tamaño', 'dimensione'],
-    ageRating: ['age rating', 'age', 'ages', '年龄分级', '分级', '年龄', 'age band', 'altersfreigabe', 'classification', 'clasificación', '対象年龄'],
-    category: ['category', 'categories', '类别', '分类', 'カテゴリ', '카테고리', 'kategorie', 'catégorie', 'catégorie', 'categoría', 'categoria'],
-    priceKeywords: ['in-app', '内购买', '内课金', '구매', '구ip', 'käufe', 'intégrés', 'compras', 'acquisti']
+    developer: ['seller', 'developer', '销售商', '銷售商', '供应商', '供應商', '开发者', '開發者', '開発者', 'デベロッパ', '販売元', '판매자', '개발자', 'anbieter', 'éditeur', 'desarrollador', 'sviluppatore'],
+    compatibility: ['compatibility', '兼容性', '相容性', '互換性', '호환성', 'kompatibilität', 'compatibilité', 'compatibilidad', 'compatibilità'],
+    iap: ['in-app purchases', 'in-app purchase', 'app 内购买项目', 'app 内购买', 'app 內購買項目', 'app 內購買', '應用程式內購買', '應用內購買', '应用内购买', 'app内购买', 'app內購買', 'app内购', 'app內購', '内购', '內購', 'アプリ内購入', 'アプリ内購入項目', 'アプリ内課金', 'app内課金', '앱 내 구입', '인앱 결제', '인앱 구입', 'in-app-käufe', 'achats intégrés', 'compras dentro de la app', 'acquisti in-app'],
+    languages: ['language', 'languages', '语言', '語言', '言語', '언어', 'sprache', 'sprachen', 'langue', 'langues', 'idioma', 'idiomas', 'lingua'],
+    size: ['size', '大小', '檔案大小', '文件大小', 'サイズ', '크기', 'größe', 'taille', 'tamaño', 'dimensione'],
+    ageRating: ['age rating', 'age band', 'rated', '年龄分级', '年齡分級', '年龄限制', '年齡限制', '分级', '分級', '年齢制限', 'レーティング', '연령 등급', '연령등급', '이용 등급', '등급', 'altersfreigabe', 'classification', 'clasificación'],
+    category: ['category', 'categories', '类别', '類別', '分类', '分類', 'カテゴリ', '카테고리', 'kategorie', 'catégorie', 'categoría', 'categoria'],
+    priceKeywords: ['in-app', '内购买', '內購買', '内课金', 'アプリ内購入', 'アプリ内課金', '앱 내 구입', '인앱', '購入', '구매', 'käufe', 'intégrés', 'compras', 'acquisti']
   };
+
+  // 各语区「App 内购买」标题的兜底正则（含日本区实际使用的「アプリ内購入」）
+  const IAP_TITLE_RE = /(in[\s-]?app\s*purchase|app\s*[內内]購買|app\s*[内內]购买|應用程式內購買|應用內購買|アプリ内(?:購入|課金)|app内課金|앱\s*내\s*구입|인앱\s*(?:결제|구입))/i;
  
   const STATE = { currentUrl: location.href, renderTimer: null, lastDataHash: null, isDarkMode: null, customLink: null };
+
+  function detectStorefront() {
+    const seg = (String(location.pathname).match(/^\/([a-zA-Z]{2})(?:\/|$)/) || [])[1];
+    const key = (seg || '').toLowerCase();
+    return /^[a-z]{2}$/.test(key) ? key : 'us';
+  }
+
+  function buildStoreLink(appId, path) {
+    if (!appId) return String(location.href).split('?')[0];
+    const key = /^[a-z]{2}$/i.test(String(path || '')) ? String(path).toLowerCase() : 'us';
+    return `https://apps.apple.com/${key}/app/id${appId}`;
+  }
+
+  // 自定义链接归一化：空 -> ''；带协议原样保留；裸域名/路径补 https://
+  function normalizeCustomLink(raw) {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) return '';
+    if (/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)) return v;
+    if (/^[^\s\/]+\.[^\s\/]{2,}(?:[\/?#].*)?$/i.test(v)) return 'https://' + v;
+    return '';
+  }
  
   const Utils = {
     clean: (val) => String(val || '').replace(/\s+/g, ' ').trim(),
@@ -3714,12 +4232,56 @@ const CONFIG = {
     'chinese': '\u4e2d\u6587', 'brazilian portuguese': '\u5df4\u897f\u8461\u8404\u7259\u8bed',
   };
 
+  // 港台 / 日本 / 韩国商店的类目是本地化文本，直接映射成中文
+  const CATEGORY_MAP = {
+    '生產力工具': '效率', '生產力': '效率', '工具程式': '工具', '社交網絡': '社交', '社交網絡服務': '社交', '財經': '财务', '相片與影片': '摄影与录像', '相片和影片': '摄影与录像', '生活品味': '生活', '旅遊與地方資訊': '旅游', '新聞與雜誌': '新闻', '遊戲': '游戏', '娛樂': '娱乐', '社交網路': '社交',
+    '照片和影片': '摄影与录像', '音樂': '音乐', '健康與健身': '健康健美', '理財': '财务',
+    '教育': '教育', '天氣': '天气', '旅遊': '旅游', '新聞': '新闻', '體育': '体育',
+    '圖書': '图书', '參考': '参考', '導航': '导航', '商業': '商务', '生活風格': '生活',
+    '購物': '购物', '美食佳飲': '美食佳饮', '醫療': '医疗', '圖形與設計': '图形与设计',
+    '開發工具': '开发工具', '型錄': '目录', '雜誌與報紙': '杂志与报纸', '兒童': '儿童',
+    '仕事効率化': '效率', 'ユーティリティ': '工具', 'ゲーム': '游戏', 'エンターテインメント': '娱乐',
+    'ソーシャルネットワーキング': '社交', '写真とビデオ': '摄影与录像', 'ミュージック': '音乐',
+    'ヘルスケア/フィットネス': '健康健美', 'ファイナンス': '财务', 'ブック': '图书', '辞書/参考書': '参考',
+    'ナビゲーション': '导航', 'ビジネス': '商务', 'ライフスタイル': '生活', 'ショッピング': '购物',
+    'フード/ドリンク': '美食佳饮', 'メディカル': '医疗', 'グラフィック/デザイン': '图形与设计',
+    '開発者ツール': '开发工具', 'カタログ': '目录', '雑誌/新聞': '杂志与报纸', 'キッズ': '儿童',
+    'アクション': '动作', 'アドベンチャー': '冒险', 'アーケード': '街机', 'ボード': '桌游',
+    'カード': '牌类', 'カジュアル': '休闲', 'ファミリー': '家庭', 'パズル': '解谜',
+    'レーシング': '赛车', 'ロールプレイング': '角色扮演', 'シミュレーション': '模拟',
+    'ストラテジー': '策略', 'トリビア': '问答', 'ワード': '文字',
+    '생산성': '效率', '유틸리티': '工具', '엔터테인먼트': '娱乐', '소셜 네트워킹': '社交',
+    '사진 및 비디오': '摄影与录像', '음악': '音乐', '건강 및 피트니스': '健康健美', '금융': '财务',
+    '날씨': '天气', '여행': '旅游', '뉴스': '新闻', '스포츠': '体育', '도서': '图书', '참고': '参考',
+    '내비게이션': '导航', '비즈니스': '商务', '라이프스타일': '生活', '쇼핑': '购物',
+    '음식 및 음료': '美食佳饮', '의료': '医疗', '그래픽 및 디자인': '图形与设计', '개발자 도구': '开发工具',
+    '카탈로그': '目录', '잡지 및 신문': '杂志与报纸', '키즈': '儿童'
+  };
+  const translateCategory = (text) => {
+    const t = Utils.clean(text);
+    if (!t) return '未展示';
+    if (CATEGORY_MAP[t]) return CATEGORY_MAP[t];
+    const key = Object.keys(CATEGORY_MAP).find((k) => t.includes(k));
+    if (key) return CATEGORY_MAP[key];
+    // 英文多词类目（Social Networking 等）整串精确命中，绕开逐词替换的局限
+    const lower = t.toLowerCase();
+    if (TRANSLATE_MAP[lower]) return TRANSLATE_MAP[lower];
+    const hit = Object.keys(TRANSLATE_MAP).find((k) => lower === k || lower.includes(k));
+    return hit ? TRANSLATE_MAP[hit] : translateText(t);
+  };
+
   const translateText = (text) => {
     if (!text) return text;
-    return text.replace(/[A-Za-z][A-Za-z\s&]+?[A-Za-z]/g, (match) => {
-      const lower = match.toLowerCase().trim();
-      return TRANSLATE_MAP[lower] || match;
-    });
+    const raw = String(text);
+    const whole = raw.trim().toLowerCase();
+    if (TRANSLATE_MAP[whole]) return TRANSLATE_MAP[whole];
+    // 先按分隔符切段，每段整词匹配；未命中的段再退化为逐词替换
+    return raw.split(/([,，、\/]|\s+and\s+)/i).map((seg) => {
+      const key = seg.trim().toLowerCase();
+      if (!key) return seg;
+      if (TRANSLATE_MAP[key]) return seg.replace(seg.trim(), TRANSLATE_MAP[key]);
+      return seg.replace(/[A-Za-z][A-Za-z\s&]*[A-Za-z]/g, (m) => TRANSLATE_MAP[m.toLowerCase().trim()] || m);
+    }).join('');
   };
 
 
@@ -3751,7 +4313,7 @@ const CONFIG = {
         const mainTitle = document.querySelector('main h1') || document.querySelector('h1');
         const header = mainTitle?.closest('section');
         const candidates = [...(header?.querySelectorAll('p') || [])].map((el) => Utils.clean(el.textContent));
-        const globalPriceRegex = /(?:[$€£¥₩₹₪₫฿R$]|USD|EUR|GBP|CNY|JPY|KRW)\s?\d|^(free|免费|無料|무료|gratis|gratuit)/i;
+        const globalPriceRegex = /(?:HK\$|NT\$|[$€£¥₩￦₹₪₫฿]|USD|EUR|GBP|CNY|JPY|KRW|HKD|TWD)\s?\d|\d+\s*(?:円|원)|^(free|免费|免費|無料|무료|gratis|gratuit)/i;
         const attr = candidates.find((text) => globalPriceRegex.test(text));
         if (!attr) return '未展示';
         const parts = attr.split(/\s*[·•]\s*/).map(Utils.clean);
@@ -3814,22 +4376,22 @@ const CONFIG = {
     getDescription() {
       try {
         const skipRe = /what.*new|新功能|新機能|새로운 기능|quoi de neuf|novedades|novità|neuheiten|rating|review|评分|評分|評論|评论|평가|レビュー|rezension|avis|valoración/i;
+        const DESC_LIMIT = 1000;
+        const clipDesc = (t) => (t.length > DESC_LIMIT ? t.slice(0, DESC_LIMIT - 3) + '...' : t);
         const isSkipSection = (el) => {
           const section = el.closest('section');
           if (!section) return false;
           const heading = section.querySelector('h2, h3, [class*="heading"]');
           return skipRe.test(Utils.clean(heading?.textContent));
         };
-        const isAfterRatings = (el) => {
-          const allHeadings = document.querySelectorAll('h2, h3, [class*="heading"]');
-          for (const h of allHeadings) {
-            if (skipRe.test(Utils.clean(h.textContent))) {
-              if (el.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_PRECEDING) return true;
-              break;
-            }
+        // 一次定位评分区块，后续所有判断直接比较文档位置（原来每个元素都重扫全部标题）
+        const ratingAnchor = (() => {
+          for (const h of document.querySelectorAll('h2, h3, [class*="heading"]')) {
+            if (skipRe.test(Utils.clean(h.textContent))) return h;
           }
-          return false;
-        };
+          return null;
+        })();
+        const isAfterRatings = (el) => !!(ratingAnchor && (el.compareDocumentPosition(ratingAnchor) & Node.DOCUMENT_POSITION_PRECEDING));
         const isReviewContent = (text) => {
           if (/\d{1,2}月\d{1,2}日.*\d+\s*(星|star)/i.test(text)) return true;
           if (/^\d+\s*(星|star).*\d{1,2}月\d{1,2}日/i.test(text)) return true;
@@ -3840,13 +4402,23 @@ const CONFIG = {
         // 正文由 .multiline-clamp__text 承载（视觉上折叠，textContent 仍是全文）
         const junkHead = /privacy|accessib|information|隐私|辅助功能|信息/i;
         const main = document.querySelector('main') || document.body;
+        // 取「最长的正文段」而不是第一个 ≥80 字的段，避免抓到副标题/短说明
+        let sectionDesc = '';
         for (const sec of main.querySelectorAll('section, .shelf')) {
           const head = Utils.clean(sec.querySelector('h1, h2, h3')?.textContent);
           if (head && (skipRe.test(head) || junkHead.test(head))) continue;
-          const node = sec.querySelector('.multiline-clamp__text, .we-clamp__text, p');
-          const txt = Utils.clean(node?.textContent);
-          if (txt.length >= 80 && !isReviewContent(txt)) return txt.length > 300 ? txt.slice(0, 297) + '...' : txt;
+          // 先取折叠正文节点；没有则拼接该区块内的多个段落（<p><div> 会被解析器拆开）
+          const clamp = sec.querySelector('.multiline-clamp__text, .we-clamp__text');
+          let txt = clamp ? Utils.clean(clamp.textContent) : '';
+          if (!txt) {
+            txt = Array.from(sec.querySelectorAll('p'))
+              .map((el) => Utils.clean(el.textContent))
+              .filter((t) => t.length >= 20)
+              .join('\n');
+          }
+          if (txt.length >= 80 && !isReviewContent(txt) && txt.length > sectionDesc.length) sectionDesc = txt;
         }
+        if (sectionDesc) return clipDesc(sectionDesc);
 
         const candidates = [
           document.querySelector('section[data-test-id="app-description"]'),
@@ -3857,7 +4429,7 @@ const CONFIG = {
         for (const descEl of candidates) {
           if (isSkipSection(descEl) || isAfterRatings(descEl)) continue;
           const txt = Utils.clean(descEl.textContent);
-          if (txt.length > 20 && !isReviewContent(txt)) return txt.length > 300 ? txt.slice(0, 297) + '...' : txt;
+          if (txt.length > 20 && !isReviewContent(txt)) return clipDesc(txt);
         }
 
         // 部分区域仍会内嵌 ld+json / shoebox 缓存，作为第二来源
@@ -3889,18 +4461,25 @@ const CONFIG = {
           return '';
         };
         const jsonDesc = Utils.clean(fromJson());
-        if (jsonDesc.length > 20) return jsonDesc.length > 300 ? jsonDesc.slice(0, 297) + '...' : jsonDesc;
+        if (jsonDesc.length > 20) return clipDesc(jsonDesc);
 
-        // 最后兜底：全页找最长的正文段落（不再限制 3000 字上限）
+        // 最后兜底：全页找最长的正文段落（section → 标题只算一次）
+        const headCache = new Map();
+        const headOf = (sec) => {
+          if (!sec) return '';
+          if (headCache.has(sec)) return headCache.get(sec);
+          const h = Utils.clean(sec.querySelector('h1, h2, h3')?.textContent);
+          headCache.set(sec, h);
+          return h;
+        };
         let best = '';
         for (const el of main.querySelectorAll('p, span')) {
-          const sec = el.closest('section');
-          const head = Utils.clean(sec?.querySelector('h1, h2, h3')?.textContent);
+          const head = headOf(el.closest('section'));
           if (head && (skipRe.test(head) || junkHead.test(head))) continue;
           const t = Utils.clean(el.textContent);
           if (t.length > best.length && t.length >= 120 && !isReviewContent(t)) best = t;
         }
-        if (best) return best.length > 300 ? best.slice(0, 297) + '...' : best;
+        if (best) return clipDesc(best);
         return '暂无介绍';
       } catch { return '解析异常'; }
     },
@@ -3909,9 +4488,9 @@ const CONFIG = {
       try {
         const row = this.getRowByKeys(I18N_DICT.category);
         const text = Utils.clean(row?.textContent);
-        if (text) return translateText(text);
+        if (text) return translateCategory(text);
         const link = document.querySelector('a[href*="/category/"], a[href*="/chart/"]');
-        if (link) return translateText(Utils.clean(link.textContent));
+        if (link) return translateCategory(Utils.clean(link.textContent));
         return '未展示';
       } catch { return '解析异常'; }
     },
@@ -3960,7 +4539,8 @@ const CONFIG = {
  
         // 如果清洗后 slug 变为空（例如纯中文），则直接匹配类似 /-713947342 的规则
         if (!cleanSlug) {
-          return `https://rantbase.app/review/-${appId}`;
+          // 纯中文/日文名无法拼 slug，直接按原名进站内搜索
+          return `https://rantbase.app/zh/search?q=${encodeURIComponent(slugName)}`;
         }
  
         const words = cleanSlug.split('-');
@@ -3975,113 +4555,178 @@ const CONFIG = {
       }
     },
  
+    _jsonStr(raw) {
+      try { return JSON.parse('"' + raw + '"'); } catch (e) { return raw; }
+    },
+
+    // 从页面内嵌 JSON（shoebox / hydration 数据）里抠内购清单，绕开各区 DOM 差异
+    parseIapFromJson() {
+      const empty = { items: [], summary: '' };
+      try {
+        const blobs = Array.from(document.querySelectorAll('script'))
+          .map((el) => el.textContent || '')
+          .filter((t) => t.indexOf('leadingText') !== -1 && t.indexOf('trailingText') !== -1);
+        const blockRe = /"title"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"summary"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"items"\s*:\s*\[([\s\S]{0,6000}?)\]/g;
+        const pairRe = /"leadingText"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"trailingText"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+        for (const blob of blobs) {
+          blockRe.lastIndex = 0;
+          let m;
+          while ((m = blockRe.exec(blob))) {
+            const title = this._jsonStr(m[1]);
+            if (!IAP_TITLE_RE.test(title)) continue;
+            const summary = this._jsonStr(m[2]);
+            const items = [];
+            pairRe.lastIndex = 0;
+            let p;
+            while ((p = pairRe.exec(m[3]))) {
+              const name = Utils.clean(this._jsonStr(p[1]));
+              const price = Utils.clean(this._jsonStr(p[2]));
+              if (name || price) items.push({ name, price });
+            }
+            if (items.length) return { items: items.slice(0, CONFIG.MAX_IAP_ITEMS), summary };
+            if (!empty.summary) empty.summary = summary;
+          }
+        }
+      } catch (e) { /* 解析失败就回退到 DOM 结果 */ }
+      return empty;
+    },
+
     parseIap() {
       try {
+        // 只认「内购」标签行，避免把语言/隐私等 <details> 行误当成内购
         let row = this.getRowByKeys(I18N_DICT.iap);
         if (!row) {
-          const allRows = document.querySelectorAll('#information dd');
-          row = [...allRows].find(dd => dd.querySelector('details') !== null)
-                || [...document.querySelectorAll('#information dt')].find(dt => I18N_DICT.iap.some(k => dt.textContent.toLowerCase().includes(k)))?.nextElementSibling;
+          const dt = Array.from(document.querySelectorAll('#information dt')).find((el) => IAP_TITLE_RE.test(el.textContent));
+          row = (dt && dt.nextElementSibling) || null;
         }
-        const details = row?.querySelector('details');
-        const hasText = Utils.clean(details?.querySelector('summary')?.textContent || row?.textContent);
-        const items = [...(details?.querySelectorAll('li') || [])].map((li) => {
-          const pair = li.querySelector('.text-pair') || li.querySelector('div:has(> span + span)');
-          const spans = [...(pair?.querySelectorAll(':scope > span') || [])].map(el => Utils.clean(el.textContent));
-          return spans.length >= 2 ? { name: spans[0], price: spans.at(-1) } : null;
+        const details = row ? row.querySelector('details') : null;
+        const summaryText = Utils.clean(details ? details.querySelector('summary')?.textContent : '');
+        const rowText = Utils.clean(row ? row.textContent : '');
+        const hasText = summaryText || rowText;
+
+        // li -> {name, price}：兼容 span 直连 / .text-pair / 两段 div / 纯文本
+        const readPair = (el) => {
+          if (!el) return null;
+          const spans = Array.from(el.children).filter((c) => c.tagName === 'SPAN').map((sp) => Utils.clean(sp.textContent));
+          return spans.length >= 2 ? { name: spans[0], price: spans[spans.length - 1] } : null;
+        };
+        let items = Array.from(details ? details.querySelectorAll('li') : []).map((li) => {
+          const direct = readPair(li);
+          if (direct) return direct;
+          const pair = li.querySelector('.text-pair') || Array.from(li.querySelectorAll('div')).find((d) => readPair(d));
+          if (pair) return readPair(pair);
+          const text = Utils.clean(li.textContent);
+          const m = text.match(/^(.*?)\s*((?:HK\$|NT\$|[$€£¥₩￦₹])?\s?[\d.,]+\s*(?:元|円|원)?|免费|免費|無料|무료|free)$/i);
+          return m && m[1] ? { name: Utils.clean(m[1]), price: Utils.clean(m[2]) } : null;
         }).filter(Boolean).slice(0, CONFIG.MAX_IAP_ITEMS);
- 
-        const isNegative = /^(no|无|아니요|nein|non|falso)$/i.test(hasText);
-        let hasIapFlag = details !== null || items.length > 0 || (hasText.length > 0 && !isNegative) || I18N_DICT.priceKeywords.some(k => hasText.toLowerCase().includes(k));
+
+        // DOM 抓不到条目时，用页面内嵌 JSON 兜底（各区结构一致，含日本区）
+        let jsonSummary = '';
+        if (items.length === 0) {
+          const fromJson = this.parseIapFromJson();
+          jsonSummary = fromJson.summary;
+          items = fromJson.items;
+        }
+
+        const flagText = Utils.clean(hasText || jsonSummary);
+        const isNegative = /^(no|none|无|無|沒有|没有|なし|없음|아니요|nein|non|falso|não|nao|недоступно)$/i.test(flagText);
+        const isPositive = /^(yes|是|有|あり|사용 가능|예|ja|oui|sim|sí|si|available|возможно|可)$/i.test(flagText);
+        let hasIapFlag = details !== null || items.length > 0 || isPositive
+          || I18N_DICT.priceKeywords.some((k) => flagText.toLowerCase().includes(k));
         if (isNegative) hasIapFlag = false;
         return { details, hasIap: !!hasIapFlag, items };
-      } catch { return { details: null, hasIap: false, items: [] }; }
+      } catch (e) { return { details: null, hasIap: false, items: [] }; }
     },
- 
+
     fetchLowestPrice(appId) {
       return new Promise((resolve) => {
-        const defaultData = { price: '暂无数据', region: '', url: `https://appstoreprice.org/zh/apps/${appId}` };
+        const url = `https://appstoreprice.org/zh/apps/${appId}`;
+        const defaultData = { price: '暂无数据', region: '', url };
         if (!appId) return resolve({ price: '未知', region: '', url: '' });
- 
+
+        // 30 分钟缓存：反复展开/刷新不再重复抓取
+        const CACHE_KEY = `appstore_lowest_${appId}`;
+        const TTL = 30 * 60 * 1000;
+        try {
+          const cached = GM_getValue(CACHE_KEY, null);
+          if (cached && cached.t && cached.d && (Date.now() - cached.t) < TTL) return resolve(cached.d);
+        } catch (e) { /* 缓存不可用就直连 */ }
+        const finish = (val) => {
+          try { GM_setValue(CACHE_KEY, { t: Date.now(), d: val }); } catch (e) { /* 忽略配额错误 */ }
+          resolve(val);
+        };
+
         GM_xmlhttpRequest({
           method: 'GET',
-          url: `https://appstoreprice.org/zh/apps/${appId}`,
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" },
-          onload: function(response) {
+          url,
+          timeout: 8000,
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36' },
+          onload: function (response) {
             try {
-              if (response.status !== 200) return resolve({ price: '需验证/受限', region: '', url: defaultData.url });
-              const parser = new DOMParser();
-              const doc = parser.parseFromString(response.responseText, 'text/html');
- 
-              let targetPrice = '';
-              let targetRegion = '';
- 
-              const rows = doc.querySelectorAll('table tr, tbody tr');
-              const parsedRows = [];
-              rows.forEach(row => {
-                const cells = [...row.querySelectorAll('td, th')].map(c => Utils.clean(c.textContent));
-                if (cells.length >= 2) {
-                  const rowText = cells.join(' ');
-                  const rmbMatch = rowText.match(/¥\s*([\d.,]+)/);
-                  if (rmbMatch) {
-                    const rmbValue = parseFloat(rmbMatch[1].replace(/,/g, ''));
-                    if (!isNaN(rmbValue)) {
-                      let validRegion = '';
-                      for (let i = 0; i < cells.length; i++) {
-                        let cellVal = cells[i];
-                        if (cellVal && !/^\d+$/.test(cellVal) && !/^\[\d+\]$/.test(cellVal) && !cellVal.includes('低价区') && cellVal.length < 25) {
-                          cellVal = cellVal.replace(/[()（）\[\]]/g, '').replace(/\b\d+\b/g, '').trim();
-                          if (cellVal.length > 0) {
-                            validRegion = cellVal;
-                            break;
-                          }
-                        }
-                      }
- 
-                      if (validRegion) {
-                        const allNumMatches = rowText.replace(/¥\s*[\d.,]+/g, '').match(/[\d,.]+/g) || [];
-                        const filteredNums = allNumMatches.filter(n => n.replace(/,/g, '').length >= 3);
-                        let extractedPrice = filteredNums.sort((a, b) => b.length - a.length)[0] || '';
- 
-                        const currencyMatch = rowText.replace(/CNY|RMB/gi, '').match(/[a-zA-Z]{3}/);
-                        const currencyCode = currencyMatch ? currencyMatch[0].toUpperCase() : '';
- 
-                        let finalPriceStr = extractedPrice;
-                        if (finalPriceStr && currencyCode) {
-                          finalPriceStr = `${currencyCode} ${finalPriceStr}`;
-                        }
- 
-                        parsedRows.push({
-                          rmb: rmbValue,
-                          region: validRegion,
-                          fullPrice: finalPriceStr,
-                          currencyCode: currencyCode
-                        });
-                      }
-                    }
-                  }
+              if (response.status !== 200) return finish({ price: '需验证/受限', region: '', url });
+              const doc = new DOMParser().parseFromString(response.responseText, 'text/html');
+              const rows = Array.from(doc.querySelectorAll('table tr, tbody tr'));
+              const cnyRows = [];
+              const otherRows = [];
+
+              const pickRegion = (cells) => {
+                for (const cell of cells) {
+                  let v = Utils.clean(cell);
+                  if (!v || /^\d+$/.test(v) || /^\[\d+\]$/.test(v) || v.includes('低价区') || v.length >= 25) continue;
+                  v = v.replace(/[()（）\[\]]/g, '').replace(/\b\d+\b/g, '').trim();
+                  if (v) return v;
+                }
+                return '';
+              };
+
+              rows.forEach((row) => {
+                const cells = Array.from(row.querySelectorAll('td, th')).map((c) => Utils.clean(c.textContent));
+                if (cells.length < 2) return;
+                const rowText = cells.join(' ');
+                const region = pickRegion(cells);
+                if (!region) return;
+
+                // 有人民币折算 → 可跨区比较
+                const cny = rowText.match(/[¥￥]\s*([\d.,]+)/);
+                if (cny) {
+                  const rmb = parseFloat(cny[1].replace(/,/g, ''));
+                  if (isNaN(rmb)) return;
+                  const nums = (rowText.replace(/[¥￥]\s*[\d.,]+/g, '').match(/[\d,.]+/g) || [])
+                    .filter((n) => n.replace(/,/g, '').length >= 3);
+                  const amount = nums.sort((a, b) => b.length - a.length)[0] || '';
+                  const code = (rowText.replace(/CNY|RMB/gi, '').match(/[a-zA-Z]{3}/) || [''])[0].toUpperCase();
+                  cnyRows.push({ rmb, region, full: amount ? (code ? `${code} ${amount}` : amount) : '' });
+                  return;
+                }
+                // 没有人民币列 → 退化为「某区标价（未折算）」
+                const foreign = rowText.match(/(HK\$|NT\$|A\$|C\$|S\$|R\$|[$€£¥₩￦₹])\s*([\d.,]+)/);
+                if (foreign) {
+                  otherRows.push({ region, full: `${foreign[1]} ${foreign[2]}` });
                 }
               });
- 
-              if (parsedRows.length > 0) {
-                parsedRows.sort((a, b) => a.rmb - b.rmb);
-                const bestRow = parsedRows[0];
-                targetPrice = bestRow.fullPrice ? `${bestRow.fullPrice} (约¥${bestRow.rmb})` : `约¥${bestRow.rmb}`;
-                targetRegion = bestRow.region;
+
+              if (cnyRows.length) {
+                cnyRows.sort((a, b) => a.rmb - b.rmb);
+                const best = cnyRows[0];
+                return finish({
+                  price: Utils.clean(best.full ? `${best.full} (约¥${best.rmb})` : `约¥${best.rmb}`),
+                  region: Utils.clean(best.region) || '海外区',
+                  url
+                });
               }
- 
-              resolve({
-                price: Utils.clean(targetPrice) || '未录入',
-                region: Utils.clean(targetRegion) || '海外区',
-                url: `https://appstoreprice.org/zh/apps/${appId}`
-              });
-            } catch (e) { resolve({ price: '解析失败', region: '', url: defaultData.url }); }
+              if (otherRows.length) {
+                const first = otherRows[0];
+                return finish({ price: `${first.full}（未折算）`, region: Utils.clean(first.region) || '海外区', url });
+              }
+              finish({ price: '未录入', region: '海外区', url });
+            } catch (e) { finish({ price: '解析失败', region: '', url }); }
           },
-          onerror: function() { resolve({ price: '网络错误', region: '', url: defaultData.url }); }
+          onerror: () => finish({ price: '网络错误', region: '', url }),
+          ontimeout: () => finish({ price: '请求超时', region: '', url })
         });
       });
     },
- 
+
     async run() {
       let iap = this.parseIap();
       if (iap.hasIap && iap.items.length === 0 && iap.details) {
@@ -4089,7 +4734,7 @@ const CONFIG = {
         if (!wasOpen) {
           await new Promise((resolve) => {
             const obs = new MutationObserver(() => { if (this.parseIap().items.length > 0) { obs.disconnect(); clearTimeout(t); resolve(); } });
-            const t = setTimeout(() => { obs.disconnect(); resolve(); }, 1200);
+            const t = setTimeout(() => { obs.disconnect(); resolve(); }, 400);
             obs.observe(iap.details, { childList: true, subtree: true });
             iap.details.open = true;
           });
@@ -4101,11 +4746,12 @@ const CONFIG = {
       const appId = location.pathname.match(/id(\d+)/)?.[1] || '';
       const localPrice = this.getPrice();
       const ratingData = this.getRating();
+      const storefront = detectStorefront();
       return {
         name: this.getName(),
         developer: this.getDeveloper(),
         price: localPrice,
-        isFree: /^(free|免费|無料|무료|gratis|gratuit)/i.test(localPrice),
+        isFree: /^(free|免费|免費|無料|무료|gratis|gratuit)/i.test(localPrice),
         ratingScore: ratingData.score,
         ratingCount: ratingData.count,
         compatibility: this.getCompatibility(),
@@ -4113,7 +4759,7 @@ const CONFIG = {
         appId,
         hasIap: iap.hasIap && (iap.items.length > 0 || iap.details !== null),
         iapItems: iap.items,
-        pageUrl: appId ? `https://apps.apple.com/us/app/id${appId}` : location.href.split('?')[0],
+        pageUrl: buildStoreLink(appId, storefront),
         rantbaseUrl: this.getRantBaseUrl(),
         lowestPrice: { price: '查询中...', region: '', url: '' },
         languages: this.getLanguages(),
@@ -4143,17 +4789,7 @@ const CONFIG = {
     }
   };
  
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
  
   const View = {
     getStyles() {
@@ -4400,9 +5036,36 @@ const CONFIG = {
       const blocks = [];
       if (iap.length) blocks.push({ type: 'list', label: 'App 内购买项目', items: iap, max: 6 });
       if (data.compatibility) blocks.push({ type: 'text', label: '兼容性', text: data.compatibility, maxLines: 2 });
-      if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 3 });
+      // 语言排序：简体中文 → 繁体中文 → English → 其他（保持原始顺序）
+      const LANG_RULES = [
+        /^(简体中文|簡體中文|簡体中文|中文\s*[（(]\s*简[体體]\s*[)）]|chinese\s*[,，]?\s*\(?\s*simplified|simplified\s*chinese|zh[-_]?hans)/i,
+        /^(繁体中文|繁體中文|中文\s*[（(]\s*繁[体體]\s*[)）]|chinese\s*[,，]?\s*\(?\s*traditional|traditional\s*chinese|zh[-_]?hant)/i,
+        /^(英语|英語|英文|english)/i
+      ];
+      const langRank = (name) => {
+        const t = String(name || '').trim();
+        for (let i = 0; i < LANG_RULES.length; i++) { if (LANG_RULES[i].test(t)) return i; }
+        return LANG_RULES.length;
+      };
+      const sortedLangs = String(data.languages || '')
+        .split(/[,，、\/]/).map((x) => x.trim()).filter(Boolean)
+        .map((n, i) => ({ n: n, i: i, r: langRank(n) }))
+        .sort((a, b) => (a.r - b.r) || (a.i - b.i))
+        .map((x) => x.n);
+
+      const meta = [
+        { k: '开发者', v: data.developer },
+        { k: '类别', v: data.category },
+        { k: '年龄分级', v: data.ageRating },
+        { k: '语言', v: sortedLangs.slice(0, 3).join(' / ') }
+      ].filter((it) => it.v && it.v !== '未展示' && it.v !== '未识别');
+      if (meta.length) blocks.push({ type: 'kv', label: '基本信息', items: meta });
+      if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 6 });
       const memo = (typeof STATE !== 'undefined' && STATE.memo) || data.memo || '';
       if (memo) blocks.push({ type: 'text', label: '备注', text: memo, maxLines: 5 });
+      // 扫码目标：填了自定义链接就用自定义链接，没填才回退到精简链接
+      const customQrUrl = (typeof STATE !== 'undefined' && STATE.customLink) ? STATE.customLink : '';
+      const qrTarget = customQrUrl || data.pageUrl;
       return OmniCard.render({
         badge: 'App Store',
         id: data.appId ? 'ID ' + data.appId : '',
@@ -4419,8 +5082,8 @@ const CONFIG = {
           { label: '语言', value: (String(data.languages || '').split(/[,，、]/).filter(Boolean).length || '—') + (String(data.languages || '').trim() ? ' 种' : '') }
         ],
         blocks: blocks,
-        qr: data.pageUrl,
-        qrLabel: data.pageUrl,
+        qr: qrTarget,
+        qrLabel: qrTarget,
         brand: 'MiniiOS',
         logo: 'apple',
         stamp: new Date().toISOString().slice(0, 10)
@@ -4457,23 +5120,47 @@ const CONFIG = {
       launcher.addEventListener('click', () => { launcher.hidden = true; panel.hidden = false; });
       shadow.querySelector('.refresh').addEventListener('click', () => CoreBridge.execute(0));
  
-      const qrCanvasHolder = shadow.querySelector('.qr-canvas-holder');
-      if (qrCanvasHolder && typeof QRCode !== 'undefined') {
+      // 二维码：库未就绪时重试，彻底失败则降级为「点击复制链接」，不再永久停在「库加载中」
+      const paintQr = (holder, text, tries) => {
+        if (!holder) return;
+        if (typeof QRCode === 'undefined') {
+          if ((tries || 0) < 3) {
+            holder.innerHTML = '<span style="font-size:10px;color:var(--ink-faint);">二维码加载中…</span>';
+            setTimeout(() => paintQr(holder, text, (tries || 0) + 1), 700);
+            return;
+          }
+          holder.innerHTML = '<span style="font-size:10px;color:var(--ink-faint);line-height:1.4;">二维码库未加载<br>点击复制链接</span>';
+          holder.style.cursor = 'pointer';
+          holder.onclick = (ev) => { ev.stopPropagation(); Utils.copy(text); };
+          return;
+        }
+        holder.innerHTML = '';
         try {
-          new QRCode(qrCanvasHolder, {
-            text: data.pageUrl,
+          new QRCode(holder, {
+            text: text,
             width: 110,
             height: 110,
-            colorDark: "#000000",
-            colorLight: "#ffffff",
+            colorDark: '#000000',
+            colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.H
           });
         } catch (e) {
-          qrCanvasHolder.innerHTML = `<span style="font-size:10px;color:#ff3b30;">生成失败</span>`;
-          console.error("本地二维码渲染失败: ", e);
+          holder.innerHTML = '<span style="font-size:10px;color:#ff3b30;">生成失败</span>';
+          console.error('[AppStoreExtractor] QR error:', e);
         }
-      } else if (qrCanvasHolder) {
-        qrCanvasHolder.innerHTML = `<span style="font-size:10px;color:#ff3b30;">库加载中...</span>`;
+      };
+      const qrCanvasHolder = shadow.querySelector('.qr-canvas-holder');
+      paintQr(qrCanvasHolder, data.pageUrl);
+
+      // 移动端没有 hover：点「精简链接」行也能展开二维码
+      const linkRow = qrCanvasHolder && qrCanvasHolder.closest('.metric');
+      const linkPopup = linkRow && linkRow.querySelector('.qr-popup');
+      if (linkRow && linkPopup) {
+        linkRow.style.cursor = 'pointer';
+        linkRow.addEventListener('click', (ev) => {
+          if (ev.target.closest('.mini-copy-btn')) return;
+          linkPopup.classList.toggle('qr-open');
+        });
       }
  
       const handleCopyAction = async (btnElement, copyText) => {
@@ -4534,12 +5221,15 @@ const CONFIG = {
       const sharecardCopyBtn = shadow.querySelector('.sharecard-copy-btn');
       if (sharecardCopyBtn) {
         sharecardCopyBtn.addEventListener('click', async () => {
+          if (sharecardCopyBtn.dataset.busy === '1') return; // 防连点并发渲染
+          sharecardCopyBtn.dataset.busy = '1';
+          setTimeout(() => { delete sharecardCopyBtn.dataset.busy; }, 6000);
           const spanEl = sharecardCopyBtn.querySelector('span');
           if (spanEl) spanEl.textContent = '生成中…';
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (spanEl) spanEl.textContent = ok ? '已复制' : '不支持';
+            if (spanEl) spanEl.textContent = OmniCard.label(ok);
             setTimeout(() => {
               sharecardCopyBtn.classList.remove('success');
               if (spanEl) spanEl.textContent = '复制图片';
@@ -4556,6 +5246,9 @@ const CONFIG = {
       const sharecardExportBtn = shadow.querySelector('.sharecard-export-btn');
       if (sharecardExportBtn) {
         sharecardExportBtn.addEventListener('click', async () => {
+          if (sharecardExportBtn.dataset.busy === '1') return; // 防连点并发渲染
+          sharecardExportBtn.dataset.busy = '1';
+          setTimeout(() => { delete sharecardExportBtn.dataset.busy; }, 6000);
           const spanEl = sharecardExportBtn.querySelector('span');
           if (spanEl) spanEl.textContent = '生成中…';
           try {
@@ -4607,33 +5300,32 @@ const CONFIG = {
       let customQrInstance = null;
 
       const generateCustomQr = () => {
-        const url = customLinkInput?.value?.trim();
+        const url = normalizeCustomLink(customLinkInput?.value);
         if (!url || !customQrHolder) return;
         STATE.customLink = url;
-        // Clear previous QR code
-        customQrHolder.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-          try {
-            customQrInstance = new QRCode(customQrHolder, {
-              text: url,
-              width: 110,
-              height: 110,
-              colorDark: '#000000',
-              colorLight: '#ffffff',
-              correctLevel: QRCode.CorrectLevel.H
-            });
-            customQrPopup?.classList.add('qr-active');
-          } catch (e) {
-            customQrHolder.innerHTML = '<span style="font-size:10px;color:#ff3b30;">生成失败</span>';
-            console.error('[AppStoreExtractor] Custom QR error:', e);
-          }
-        }
+        if (customLinkInput && customLinkInput.value !== url) customLinkInput.value = url;
+        paintQr(customQrHolder, url);
+        customQrPopup?.classList.add('qr-active');
       };
 
       if (customLinkBtn && customLinkInput) {
+        // 面板重渲染后回填已保存的自定义链接，保证「输入框」与「卡片二维码」一致
+        if (STATE.customLink) customLinkInput.value = STATE.customLink;
         customLinkBtn.addEventListener('click', generateCustomQr);
         customLinkInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') { e.preventDefault(); generateCustomQr(); }
+        });
+        // 边输入边同步：清空即回退到精简链接
+        const syncCustomLink = () => {
+          const normalized = normalizeCustomLink(customLinkInput.value);
+          STATE.customLink = normalized || null;
+          // 二维码弹窗已展示时，跟随输入实时刷新，避免扫码结果与卡片不一致
+          if (normalized && customQrPopup && customQrPopup.classList.contains('qr-active')) generateCustomQr();
+        };
+        customLinkInput.addEventListener('input', syncCustomLink);
+        customLinkInput.addEventListener('blur', () => {
+          syncCustomLink();
+          if (STATE.customLink && customLinkInput.value !== STATE.customLink) customLinkInput.value = STATE.customLink;
         });
       }
 
@@ -4666,14 +5358,38 @@ const CONFIG = {
     async execute(delay = 0) {
       if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
       STATE.renderTimer = setTimeout(async () => {
-        const rawData = await AppExtractor.run();
-        const dataHash = JSON.stringify({ appId: rawData.appId, price: rawData.price, compatibility: rawData.compatibility, iapCount: rawData.iapItems.length });
+        let rawData;
+        try {
+          rawData = await AppExtractor.run();
+        } catch (err) {
+          console.error('[AppStoreExtractor] 抽取失败:', err);
+          rawData = {
+            name: '解析失败', developer: '页面结构可能已改版', price: '未识别', isFree: false,
+            ratingScore: '—', ratingCount: '', compatibility: '—', iconUrl: '',
+            appId: (location.pathname.match(/id(\d+)/) || [])[1] || '',
+            hasIap: false, iapItems: [], pageUrl: location.href.split('?')[0],
+            rantbaseUrl: 'https://rantbase.app', lowestPrice: { price: '—', region: '', url: '' },
+            languages: '', size: '', description: '页面结构可能已改版，可刷新重试。',
+            category: '未展示', ageRating: '未展示'
+          };
+        }
+        const dataHash = JSON.stringify({ appId: rawData.appId, price: rawData.price, compatibility: rawData.compatibility, iapCount: rawData.iapItems.length,
+          name: rawData.name, desc: (rawData.description || '').length, cat: rawData.category, lang: (rawData.languages || '').length,
+          iapFirst: (rawData.iapItems[0] || {}).name || '' });
         if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) return;
  
         STATE.lastDataHash = dataHash;
         const shadow = this.createHost();
-        shadow.innerHTML = View.build(rawData);
-        InteractionController.bind(shadow, rawData);
+        try {
+                  shadow.innerHTML = View.build(rawData);
+                  InteractionController.bind(shadow, rawData);
+                } catch (err) {
+                  console.error('[OmniExtractor] 面板渲染失败:', err);
+                  shadow.innerHTML = OmniPanelFallback.html(err);
+                  const _p = shadow.querySelector('.panel'), _l = shadow.querySelector('.launcher');
+                  if (_p && _l) { _l.hidden = true; _p.hidden = false; }
+                  return;
+                }
  
         const launcher = shadow.querySelector('.launcher');
         const panel = shadow.querySelector('.panel');
@@ -4687,9 +5403,24 @@ const CONFIG = {
             const el = selector && shadow.querySelector(selector);
             if (el) el.textContent = rawData[key];
           };
-          await update('name', 'h1');
           await update('description', '.app-desc-text');
           await update('languages', '.lang-text');
+          // App 内购买项目名称：列表与分享卡片一起更新
+          if (rawData.iapItems && rawData.iapItems.length) {
+            const nodes = Array.from(shadow.querySelectorAll('.iap-list .iap-name'));
+            for (let i = 0; i < rawData.iapItems.length; i++) {
+              const item = rawData.iapItems[i];
+              if (!item || !item.name) continue;
+              const zh = await OmniTranslator.auto(item.name);
+              if (zh && zh !== item.name) {
+                item.name = zh;
+                if (nodes[i]) {
+                  nodes[i].textContent = zh;
+                  if (nodes[i].getAttribute('title')) nodes[i].setAttribute('title', zh);
+                }
+              }
+            }
+          }
         })();
       }, delay);
     }
@@ -4700,6 +5431,10 @@ const CONFIG = {
       CoreBridge.execute(500);
       const observer = new MutationObserver(() => {
         if (location.href !== STATE.currentUrl) {
+          // 切换到另一个 App 时清掉上一条自定义链接，避免卡片二维码指向旧链接
+          const prevAppId = (STATE.currentUrl.match(/id(\d+)/) || [])[1];
+          const nextAppId = (location.pathname.match(/id(\d+)/) || [])[1];
+          if (prevAppId !== nextAppId) STATE.customLink = null;
           STATE.currentUrl = location.href;
           STATE.lastDataHash = null;
           CoreBridge.execute(CONFIG.DEBOUNCE_DELAY);
@@ -5175,17 +5910,7 @@ const CONFIG = {
   // ══════════════════════════════════════════════
   // Module 5: ThemeManager
   // ══════════════════════════════════════════════
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
 
   // ══════════════════════════════════════════════
   // Module 6: View
@@ -5340,6 +6065,15 @@ const CONFIG = {
       const blocks = [];
       if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 3 });
       if (data.whatToTest) blocks.push({ type: 'text', label: '测试要点', text: data.whatToTest, maxLines: 4 });
+      const meta = [
+        { k: 'Bundle ID', v: data.bundleId },
+        { k: '过期时间', v: data.expiration },
+        { k: '安装包大小', v: data.appSize },
+        { k: '平台', v: data.platforms },
+        { k: '类别', v: data.category },
+        { k: '开发者', v: data.developer }
+      ].filter((it) => it.v && it.v !== '未展示');
+      if (meta.length) blocks.push({ type: 'kv', label: '测试信息', items: meta });
       return OmniCard.render({
         badge: 'TestFlight',
         id: data.bundleId || '',
@@ -5451,7 +6185,7 @@ const CONFIG = {
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (span) span.textContent = ok ? '\u5DF2\u590D\u5236' : '\u4E0D\u652F\u6301';
+            if (span) span.textContent = OmniCard.label(ok);
             setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '\u590D\u5236\u56FE\u7247'; }, 2000);
           } catch (e) {
             if (span) span.textContent = '\u5931\u8D25';
@@ -5495,14 +6229,31 @@ const CONFIG = {
     async execute(delay = 0) {
       if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
       STATE.renderTimer = setTimeout(async () => {
-        const rawData = await TFExtractor.run();
-        const dataHash = JSON.stringify({ name: rawData.name, version: rawData.version, bundleId: rawData.bundleId, betaStatus: rawData.betaStatus });
+        let rawData;
+        try {
+          rawData = await TFExtractor.run();
+        } catch (err) {
+          console.error('[TFExtractor] 抽取失败:', err);
+          const _host = this.createHost();
+          _host.innerHTML = OmniPanelFallback.html(err);
+          return;
+        }
+        const dataHash = JSON.stringify({ name: rawData.name, version: rawData.version, bundleId: rawData.bundleId, betaStatus: rawData.betaStatus,
+          desc: (rawData.description || '').length });
         if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) return;
 
         STATE.lastDataHash = dataHash;
         const shadow = this.createHost();
-        shadow.innerHTML = View.build(rawData);
-        InteractionController.bind(shadow, rawData);
+        try {
+                  shadow.innerHTML = View.build(rawData);
+                  InteractionController.bind(shadow, rawData);
+                } catch (err) {
+                  console.error('[OmniExtractor] 面板渲染失败:', err);
+                  shadow.innerHTML = OmniPanelFallback.html(err);
+                  const _p = shadow.querySelector('.panel'), _l = shadow.querySelector('.launcher');
+                  if (_p && _l) { _l.hidden = true; _p.hidden = false; }
+                  return;
+                }
 
         const launcher = shadow.querySelector('.launcher');
         const panel = shadow.querySelector('.panel');
@@ -5516,7 +6267,6 @@ const CONFIG = {
             const el = selector && shadow.querySelector(selector);
             if (el) el.textContent = rawData[key];
           };
-          await update('name', 'h1');
           await update('description', '.app-desc-text');
           await update('whatToTest', '.what-test-text');
         })();
@@ -6151,17 +6901,7 @@ const CONFIG = {
   // ══════════════════════════════════════════════
   // Module 5: ThemeManager
   // ══════════════════════════════════════════════
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
 
   // ══════════════════════════════════════════════
   // Module 6: View
@@ -6335,6 +7075,13 @@ const CONFIG = {
       if (dlc.length) blocks.push({ type: 'list', label: '追加内容', items: dlc, max: 5 });
       if (data.genres) blocks.push({ type: 'chips', label: '类型', items: split(data.genres), max: 8 });
       if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 3 });
+      const meta = [
+        { k: '开发商', v: data.developer },
+        { k: '发行商', v: data.publisher },
+        { k: '平台', v: data.platform },
+        { k: '年龄分级', v: data.ageRating }
+      ].filter((it) => it.v && it.v !== '未展示');
+      if (meta.length) blocks.push({ type: 'kv', label: '发行信息', items: meta });
       return OmniCard.render({
         badge: 'Epic Games',
         id: data.platform || '',
@@ -6448,7 +7195,7 @@ const CONFIG = {
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (span) span.textContent = ok ? '\u5df2\u590d\u5236' : '\u4e0d\u652f\u6301';
+            if (span) span.textContent = OmniCard.label(ok);
             setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '\u590d\u5236\u56fe\u7247'; }, 2000);
           } catch (e) {
             if (span) span.textContent = '\u5931\u8d25';
@@ -6494,10 +7241,19 @@ const CONFIG = {
       STATE.renderTimer = setTimeout(async () => {
         try {
           console.log('[EpicExtractor] Starting extraction...');
-          const rawData = await EpicExtractor.run();
+          let rawData;
+          try {
+            rawData = await EpicExtractor.run();
+          } catch (err) {
+            console.error('[EpicExtractor] 抽取失败:', err);
+            const _host = this.createHost();
+            _host.innerHTML = OmniPanelFallback.html(err);
+            return;
+          }
           console.log('[EpicExtractor] Data extracted:', rawData.name, '| Price:', rawData.priceDisplay, '| Date:', rawData.releaseDate, '| Desc:', rawData.description?.slice(0, 50));
 
-          const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, platform: rawData.platform, slug: rawData.productSlug });
+          const dataHash = JSON.stringify({ name: rawData.name, price: rawData.priceDisplay, platform: rawData.platform, slug: rawData.productSlug,
+            desc: (rawData.description || '').length, date: rawData.releaseDate });
           if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) {
             console.log('[EpicExtractor] Data unchanged, skipping render');
             return;
@@ -6507,8 +7263,16 @@ const CONFIG = {
           const shadow = this.createHost();
           console.log('[EpicExtractor] Shadow DOM created');
 
-          shadow.innerHTML = View.build(rawData);
-          InteractionController.bind(shadow, rawData);
+          try {
+                      shadow.innerHTML = View.build(rawData);
+                      InteractionController.bind(shadow, rawData);
+                    } catch (err) {
+                      console.error('[OmniExtractor] 面板渲染失败:', err);
+                      shadow.innerHTML = OmniPanelFallback.html(err);
+                      const _p = shadow.querySelector('.panel'), _l = shadow.querySelector('.launcher');
+                      if (_p && _l) { _l.hidden = true; _p.hidden = false; }
+                      return;
+                    }
 
           const launcher = shadow.querySelector('.launcher');
           const panel = shadow.querySelector('.panel');
@@ -6525,8 +7289,7 @@ const CONFIG = {
               const el = selector && shadow.querySelector(selector);
               if (el) el.textContent = rawData[key];
             };
-            await update('name', 'h1');
-            await update('description', '.app-desc-text');
+              await update('description', '.app-desc-text');
           })();
         } catch (err) {
           console.error('[EpicExtractor] Error during execution:', err);
@@ -6948,6 +7711,95 @@ const CONFIG = {
       return null;
     },
 
+    // 新版 GitHub 把计数/头像/许可证塞在 <script type="application/json"> 的 react-app 数据里。
+    // DOM 上的计数节点经常缺失或只是 "118k" 这类缩写，这里直接读原始整数，最稳。
+    _extractFromEmbedded() {
+      const r = {};
+      try {
+        const scripts = document.querySelectorAll('script[type="application/json"]');
+        for (const sc of scripts) {
+          const t = sc.textContent || '';
+          if (t.indexOf('"stargazerCount"') === -1 && t.indexOf('"ownerAvatarUrl"') === -1) continue;
+          const dec = (v) => String(v || '').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+          const num = (re) => {
+            const m = t.match(re);
+            if (!m) return null;
+            const n = parseInt(m[1], 10);
+            return isNaN(n) ? null : n;
+          };
+          r.stars = num(/"stargazerCount":(\d+)/);
+          r.forks = num(/"forksCount":(\d+)/);
+          r.watchers = num(/"watcherCount":(\d+)/);
+          const avBig = t.match(/"ownerAvatar":"([^"]+)"/);
+          const avSmall = t.match(/"ownerAvatarUrl":"([^"]+)"/);
+          r.avatar = avBig ? dec(avBig[1]) : (avSmall ? dec(avSmall[1]) : '');
+          const lic = t.match(/"license":\{"spdxId":"([^"]+)"/);
+          if (lic && lic[1] && lic[1] !== 'NOASSERTION') r.license = lic[1];
+          const created = t.match(/"createdAt":"(\d{4}-\d{2}-\d{2})/);
+          if (created) r.createdAt = created[1];
+          const branch = t.match(/"defaultBranch":"([^"]+)"/);
+          if (branch) r.defaultBranch = branch[1];
+          break;
+        }
+      } catch (e) { /* 解析失败就走 DOM 兜底 */ }
+      return r;
+    },
+
+    // 终极兜底：API 不通、且页面内嵌 JSON 被 hydration 清掉时，再抓一次仓库页 HTML。
+    // github.com 的 HTML 不需要 Token、不会被 API 限额，解析的仍是同一份 react-app 数据。
+    _fetchHtmlStats() {
+      const path = this._getRepoPath();
+      if (!path) return Promise.resolve(null);
+      const cacheKey = 'ghHtmlStats:' + path;
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const c = JSON.parse(cached);
+          if (c && c.t && (Date.now() - c.t) < 10 * 60 * 1000) return Promise.resolve(c.d);
+        }
+      } catch (e) { /* 缓存不可用就直连 */ }
+
+      return new Promise((resolve) => {
+        if (typeof GM_xmlhttpRequest !== 'function') return resolve(null);
+        GM_xmlhttpRequest({
+          method: 'GET',
+          url: 'https://github.com/' + path,
+          headers: { 'Accept': 'text/html,application/xhtml+xml' },
+          timeout: 12000,
+          onload: (resp) => {
+            try {
+              if (resp.status !== 200) return resolve(null);
+              const t = resp.responseText || '';
+              const num = (re) => {
+                const m = t.match(re);
+                if (!m) return null;
+                const n = parseInt(m[1], 10);
+                return isNaN(n) ? null : n;
+              };
+              const dec = (v) => String(v || '').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+              const out = {
+                stars: num(/"stargazerCount":(\d+)/),
+                forks: num(/"forksCount":(\d+)/),
+                watchers: num(/"watcherCount":(\d+)/)
+              };
+              const avBig = t.match(/"ownerAvatar":"([^"]+)"/);
+              const avSmall = t.match(/"ownerAvatarUrl":"([^"]+)"/);
+              if (avBig) out.avatar = dec(avBig[1]);
+              else if (avSmall) out.avatar = dec(avSmall[1]);
+              const lic = t.match(/"license":\{"spdxId":"([^"]+)"/);
+              if (lic && lic[1] && lic[1] !== 'NOASSERTION') out.license = lic[1];
+              const created = t.match(/"createdAt":"(\d{4}-\d{2}-\d{2})/);
+              if (created) out.createdAt = created[1];
+              try { sessionStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
+              resolve(out);
+            } catch (e) { resolve(null); }
+          },
+          onerror: () => resolve(null),
+          ontimeout: () => resolve(null)
+        });
+      });
+    },
+
     _extractFromDom() {
       const r = {};
 
@@ -7101,6 +7953,16 @@ const CONFIG = {
         }
       }
 
+      // 内嵌 JSON 覆盖 DOM 的近似值（118k → 118371），并补齐头像/许可证/创建时间
+      const emb = this._extractFromEmbedded();
+      if (emb.stars != null) r.stars = emb.stars;
+      if (emb.forks != null) r.forks = emb.forks;
+      if (emb.watchers != null) r.watchers = emb.watchers;
+      if (emb.avatar) r.avatar = emb.avatar;
+      if (emb.license) r.license = emb.license;
+      if (emb.createdAt) r.createdAt = emb.createdAt;
+      if (emb.defaultBranch) r.defaultBranch = emb.defaultBranch;
+
       return r;
     },
 
@@ -7140,6 +8002,8 @@ const CONFIG = {
       this._langData = langData;
 
       const apiOk = apiData && typeof apiData === 'object' && apiData.name;
+      // API 失败或关键字段缺失时，提前抓一次仓库页 HTML（有 10 分钟缓存，不影响正常速度）
+      const hs = (!apiOk || !domData.stars || !domData.avatar) ? (await this._fetchHtmlStats()) || {} : {};
       console.log('[GitHubExtractor] API:', apiOk ? 'OK' : 'MISS/INVALID');
       console.log('[GitHubExtractor] Languages:', langData ? Object.keys(langData).length + ' langs (API)' : (domData.languages ? domData.languages.length + ' langs (DOM)' : 'MISS'));
       console.log('[GitHubExtractor] Contributors:', contribCount);
@@ -7163,9 +8027,13 @@ const CONFIG = {
       // Avatar: API > DOM img.avatar > og:image
       d.ownerAvatar = apiData?.owner?.avatar_url
         || domData.avatar
-        || domData.ogImage
+        || hs.avatar
         || '';
 
+      // 头像统一要 200px（卡片图标在 3x 下是 144px，60px 会糊）
+      if (d.ownerAvatar) {
+        d.ownerAvatar = d.ownerAvatar.replace(/([?&])s=(\d+)/, (m, sep, n) => (Number(n) < 200 ? sep + 's=200' : m));
+      }
       d.ownerType = apiData?.owner?.type || 'User';
 
       // Description: API > DOM .f4
@@ -7181,7 +8049,7 @@ const CONFIG = {
       } else if (domData.stars) {
         d.stars = domData.stars;
       } else {
-        d.stars = 0;
+        d.stars = hs.stars != null ? hs.stars : 0;
       }
 
       // Forks: API primary numbers → DOM fallback
@@ -7190,7 +8058,7 @@ const CONFIG = {
       } else if (domData.forks) {
         d.forks = domData.forks;
       } else {
-        d.forks = 0;
+        d.forks = hs.forks != null ? hs.forks : 0;
       }
 
       // Watchers: API subscribers > API watchers > DOM
@@ -7201,13 +8069,17 @@ const CONFIG = {
       } else if (domData.watchers) {
         d.watchers = domData.watchers;
       } else {
-        d.watchers = 0;
+        d.watchers = hs.watchers != null ? hs.watchers : 0;
       }
 
       // Open Issues: API > DOM tab
       d.openIssues = apiOk && typeof apiData.open_issues_count === 'number'
         ? apiData.open_issues_count
         : (domData.openIssues || 0);
+
+      if (d.ownerAvatar) {
+        d.ownerAvatar = d.ownerAvatar.replace(/([?&])s=(\d+)/, (m, sep, n) => (Number(n) < 200 ? sep + 's=200' : m));
+      }
 
       d.language = translateLang(apiData?.language) || apiData?.language || '';
       d.languages = {};
@@ -7231,12 +8103,14 @@ const CONFIG = {
       }
 
       d.topics = (apiData?.topics && apiData.topics.length > 0) ? apiData.topics : (domData.topics || []);
-      d.license = apiData?.license?.spdx_id && apiData.license.spdx_id !== 'NOASSERTION' ? apiData.license.spdx_id : (apiData?.license?.name || '');
+      d.license = apiData?.license?.spdx_id && apiData.license.spdx_id !== 'NOASSERTION'
+        ? apiData.license.spdx_id
+        : (apiData?.license?.name || domData.license || hs.license || '');
 
-      d.defaultBranch = apiData?.default_branch || 'main';
+      d.defaultBranch = apiData?.default_branch || domData.defaultBranch || 'main';
       d.size = apiData?.size ? `${apiData.size} KB` : '';
 
-      d.createdAt = Utils.formatDate(apiData?.created_at);
+      d.createdAt = Utils.formatDate(apiData?.created_at) || domData.createdAt || hs.createdAt || '';
       d.updatedAt = Utils.formatDate(apiData?.updated_at);
       d.pushedAt = Utils.formatDate(apiData?.pushed_at);
       d.lastCommitDate = domData.lastCommitDate ? Utils.formatDate(domData.lastCommitDate) : d.pushedAt;
@@ -7321,17 +8195,7 @@ const CONFIG = {
   // ══════════════════════════════════════════════
   // Module 5: ThemeManager
   // ══════════════════════════════════════════════
-  const ThemeManager = {
-    init(hostElement) {
-      if (STATE.isDarkMode === null) {
-        const stored = GM_getValue(CONFIG.STORAGE_THEME_KEY, null);
-        STATE.isDarkMode = stored !== null ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      this.apply(hostElement);
-    },
-    toggle(hostElement) { STATE.isDarkMode = !STATE.isDarkMode; GM_setValue(CONFIG.STORAGE_THEME_KEY, STATE.isDarkMode); this.apply(hostElement); },
-    apply(hostElement) { if (STATE.isDarkMode) hostElement.classList.add('dark'); else hostElement.classList.remove('dark'); }
-  };
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
 
   // ══════════════════════════════════════════════
   // Module 6: View
@@ -7576,6 +8440,16 @@ const CONFIG = {
       if (langs.length) blocks.push({ type: 'bars', label: '语言构成', items: langs });
       if (data.topics && data.topics.length) blocks.push({ type: 'chips', label: '主题', items: data.topics, max: 8 });
       if (data.description) blocks.push({ type: 'text', label: '简介', text: data.description, maxLines: 3 });
+      const metaInfo = [
+        { k: '主语言', v: data.language },
+        { k: '许可证', v: data.license },
+        { k: '默认分支', v: data.defaultBranch },
+        { k: '创建时间', v: data.createdAt },
+        { k: '最近提交', v: data.lastCommitDate },
+        { k: '主页', v: data.homepage }
+      ].filter((it) => it.v && it.v !== '未展示');
+      if (metaInfo.length) blocks.push({ type: 'kv', label: '仓库信息', items: metaInfo });
+      if (data.readmeSummary) blocks.push({ type: 'text', label: 'README', text: data.readmeSummary, maxLines: 5 });
       const meta = [data.latestReleaseTag ? 'Release ' + data.latestReleaseTag : '', data.lastCommitDate ? '最近提交 ' + data.lastCommitDate : ''].filter(Boolean).join(' · ');
       if (meta) blocks.push({ type: 'text', label: '仓库动态', text: meta, maxLines: 2 });
       return OmniCard.render({
@@ -7588,8 +8462,8 @@ const CONFIG = {
         accent: '#7C5CE6',
         accent2: '#A78BFA',
         kpis: [
-          { label: 'Stars', value: data.stars != null ? String(data.stars) : '—', sub: data.watchers ? 'Watch ' + data.watchers : '', tone: 'accent' },
-          { label: 'Forks', value: data.forks != null ? String(data.forks) : '—', sub: data.size || '' },
+          { label: 'Stars', value: data.stars != null ? Utils.formatNumber(data.stars) : '—', sub: data.watchers ? 'Watch ' + data.watchers : '', tone: 'accent' },
+          { label: 'Forks', value: data.forks != null ? Utils.formatNumber(data.forks) : '—', sub: data.size || '' },
           { label: 'Issues', value: data.openIssues != null ? String(data.openIssues) : '—' },
           { label: 'Created', value: data.createdAt || '—' }
         ],
@@ -7701,7 +8575,7 @@ const CONFIG = {
           try {
             const ok = await ShareCard.copyToClipboard(data, shadow);
             sharecardCopyBtn.classList.add('success');
-            if (span) span.textContent = ok ? '已复制' : '不支持';
+            if (span) span.textContent = OmniCard.label(ok);
             setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '复制图片'; }, 2000);
           } catch (e) {
             if (span) span.textContent = '失败';
@@ -7745,14 +8619,31 @@ const CONFIG = {
     async execute(delay = 0) {
       if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
       STATE.renderTimer = setTimeout(async () => {
-        const rawData = await GitHubExtractor.run();
-        const dataHash = JSON.stringify({ name: rawData.name, owner: rawData.owner, stars: rawData.stars });
+        let rawData;
+        try {
+          rawData = await GitHubExtractor.run();
+        } catch (err) {
+          console.error('[GitHubExtractor] 抽取失败:', err);
+          const _host = this.createHost();
+          _host.innerHTML = OmniPanelFallback.html(err);
+          return;
+        }
+        const dataHash = JSON.stringify({ name: rawData.name, owner: rawData.owner, stars: rawData.stars,
+          desc: (rawData.description || '').length });
         if (dataHash === STATE.lastDataHash && document.getElementById(CONFIG.HOST_ID)?.shadowRoot?.innerHTML) return;
 
         STATE.lastDataHash = dataHash;
         const shadow = this.createHost();
-        shadow.innerHTML = View.build(rawData);
-        InteractionController.bind(shadow, rawData);
+        try {
+                  shadow.innerHTML = View.build(rawData);
+                  InteractionController.bind(shadow, rawData);
+                } catch (err) {
+                  console.error('[OmniExtractor] 面板渲染失败:', err);
+                  shadow.innerHTML = OmniPanelFallback.html(err);
+                  const _p = shadow.querySelector('.panel'), _l = shadow.querySelector('.launcher');
+                  if (_p && _l) { _l.hidden = true; _p.hidden = false; }
+                  return;
+                }
 
         const launcher = shadow.querySelector('.launcher');
         const panel = shadow.querySelector('.panel');
@@ -7796,3 +8687,681 @@ const CONFIG = {
 
 })();
 
+
+
+// ============================================================
+// OmniMemo — 所有平台面板共用的「自定义文本」输入框
+// 面板渲染后自动注入，输入内容按当前页面 URL 保存，导出卡片时自动附在最下方
+// ============================================================
+const OmniMemo = (function () {
+  'use strict';
+  const key = () => 'omni_memo:' + location.href;
+  let fallback = '';
+
+  const get = () => {
+    try { const v = sessionStorage.getItem(key()); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  };
+  const set = (v) => {
+    fallback = v;
+    try { sessionStorage.setItem(key(), v); } catch (e) { /* 隐私模式忽略 */ }
+  };
+
+  // 与 App Store 面板完全相同的结构与类名
+  const html = () => `
+      <div class="memo-head">
+        <label>备注</label>
+        <span class="memo-count" data-omni-count>0 / 200</span>
+      </div>
+      <textarea class="memo-input" rows="3" maxlength="200" placeholder="写一句备注，会同步到导出的卡片"></textarea>`;
+
+  const attach = (shadow) => {
+    if (!shadow || !shadow.querySelector) return;
+    const metrics = shadow.querySelector('.metrics');
+    if (!metrics) return;
+    if (metrics.querySelector('.memo-card') || metrics.querySelector('.omni-memo')) return;
+    const card = document.createElement('div');
+    card.className = 'metric full-width memo-card omni-memo';
+    card.innerHTML = html();
+    metrics.appendChild(card);
+
+    const input = card.querySelector('textarea');
+    const counter = card.querySelector('[data-omni-count]');
+    if (!input) return;
+    input.value = get();
+    const sync = () => {
+      set(input.value.trim().slice(0, 200));
+      if (counter) counter.textContent = input.value.length + ' / 200';
+    };
+    input.addEventListener('input', sync);
+    sync();
+  };
+
+  return { attach: attach, get: get, set: set, html: html };
+})();
+
+// 导出前自动把备注拼进卡片（模型里已有「备注 / 自定义文本」时不重复）
+(function wrapCardMemo() {
+  const prev = OmniCard.render;
+  OmniCard._origRender = prev;
+  OmniCard.render = async function (model) {
+    try {
+      const memo = OmniMemo.get();
+      if (memo && model && !(model.blocks || []).some((b) => b && (b.label === '备注' || b.label === '自定义文本'))) {
+        const m2 = Object.assign({}, model, {
+          blocks: (model.blocks || []).concat([{ type: 'text', label: '自定义文本', text: memo, maxLines: 5 }])
+        });
+        return OmniCard._origRender(m2);
+      }
+    } catch (e) { /* 出错就走原逻辑 */ }
+    return OmniCard._origRender(model);
+  };
+})();
+
+// ============================================================
+// OmniLink — 所有平台面板共用的「自定义链接」区块（App Store 同款）
+// ============================================================
+const OmniLink = (function () {
+  'use strict';
+  const key = () => 'omni_link:' + location.href;
+  let fallback = '';
+
+  const normalize = (raw) => {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) return '';
+    if (/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)) return v;
+    if (/^[^\s\/]+\.[^\s\/]{2,}(?:[\/?#].*)?$/i.test(v)) return 'https://' + v;
+    return '';
+  };
+
+  const get = () => {
+    try { const v = sessionStorage.getItem(key()); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  };
+  const set = (v) => {
+    fallback = v;
+    try { sessionStorage.setItem(key(), v); } catch (e) { /* 忽略 */ }
+  };
+
+  const paint = (holder, text) => {
+    if (!holder) return;
+    holder.innerHTML = '';
+    if (typeof QRCode === 'undefined') {
+      holder.innerHTML = '<span style="font-size:10px;color:var(--ink-faint);">二维码库未加载</span>';
+      return;
+    }
+    try {
+      new QRCode(holder, {
+        text: text, width: 110, height: 110,
+        colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    } catch (e) {
+      holder.innerHTML = '<span style="font-size:10px;color:#ff3b30;">生成失败</span>';
+    }
+  };
+
+  const html = () => `
+      <div style="min-width:0;flex:1;">
+        <label>自定义链接</label>
+        <input class="custom-link-input" type="text" placeholder="输入任意链接生成二维码" spellcheck="false" autocomplete="off" />
+      </div>
+      <button class="custom-link-btn" type="button" title="生成二维码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;display:block;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+      </button>
+      <div class="qr-popup custom-qr-popup">
+        <div class="custom-qr-canvas-holder"></div>
+        <span class="qr-popup-tip">自定义链接扫码</span>
+      </div>`;
+
+  const attach = (shadow) => {
+    if (!shadow || !shadow.querySelector) return;
+    const metrics = shadow.querySelector('.metrics');
+    if (!metrics) return;
+    if (metrics.querySelector('.custom-link-card') || metrics.querySelector('.omni-link')) return;
+    const card = document.createElement('div');
+    card.className = 'metric full-width custom-link-card omni-link';
+    card.style.position = 'relative';
+    card.innerHTML = html();
+    metrics.appendChild(card);
+
+    const input = card.querySelector('.custom-link-input');
+    const btn = card.querySelector('.custom-link-btn');
+    const popup = card.querySelector('.custom-qr-popup');
+    const holder = card.querySelector('.custom-qr-canvas-holder');
+    if (!input || !btn) return;
+
+    const apply = (silent) => {
+      const url = normalize(input.value);
+      if (!url) {
+        if (!silent) {
+          input.focus();
+          input.style.borderColor = '#ff3b30';
+          setTimeout(() => { input.style.borderColor = ''; }, 1200);
+        }
+        return;
+      }
+      input.value = url;
+      set(url);
+      paint(holder, url);
+      if (popup) popup.classList.add('qr-active');
+    };
+
+    const saved = get();
+    if (saved) {
+      input.value = saved;
+      paint(holder, normalize(saved) || saved);
+    }
+
+    input.addEventListener('input', () => { set(input.value.trim()); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(false); } });
+    input.addEventListener('blur', () => { const v = normalize(input.value); if (v) set(v); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); apply(false); });
+    // 移动端没有 hover：点卡片空白处也能展开/收起二维码
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('input,button')) return;
+      if (popup) popup.classList.toggle('qr-active');
+    });
+  };
+
+  const cardTarget = () => normalize(get()) || '';
+
+  return { attach: attach, get: get, set: set, normalize: normalize, cardTarget: cardTarget, paint: paint, html: html };
+})();
+
+// 导出前用自定义链接替换卡片二维码
+(function wrapCardLink() {
+  const prev = OmniCard.render;
+  OmniCard.render = async function (model) {
+    try {
+      const link = OmniLink.cardTarget();
+      if (link && model) {
+        model = Object.assign({}, model, {
+          qr: link,
+          qrLabel: link.replace(/^https?:\/\//, '')
+        });
+      }
+    } catch (e) { /* 出错就用原模型 */ }
+    return prev(model);
+  };
+})();
+
+// ============================================================
+// Universal Page Card — 任意网页一键成卡
+// 仅在非内置站点运行：点右下角按钮 → 抓 OG / JSON-LD / 正文 → 渲染分享卡
+// ============================================================
+(function () {
+  'use strict';
+  if (!/^https?:$/.test(location.protocol)) return;
+  if (window.top !== window.self) return;   // 只挂主文档，避免每个 iframe 都长出一个按钮
+
+  const BUILTIN = ['steampowered.com', 'play.google.com', 'apps.apple.com', 'testflight.apple.com', 'epicgames.com', 'github.com'];
+  const host = location.hostname.replace(/^www\./, '');
+  if (BUILTIN.some((d) => host === d || host.endsWith('.' + d))) return;
+  if (document.getElementById('universal-card-host')) return;
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  const pick = (...vals) => {
+    for (const v of vals) { const t = clean(v); if (t) return t; }
+    return '';
+  };
+  const meta = (sel) => {
+    const el = document.querySelector(sel);
+    return el ? (el.getAttribute('content') || el.getAttribute('href') || '') : '';
+  };
+  const abs = (u) => {
+    try { return u ? new URL(u, location.href).href : ''; } catch (e) { return ''; }
+  };
+
+  // JSON-LD：兼容 @graph、数组、image 对象/数组
+  const readJsonLd = () => {
+    const nodes = [];
+    document.querySelectorAll('script[type="application/ld+json"]').forEach((sc) => {
+      try {
+        const j = JSON.parse(sc.textContent || 'null');
+        const arr = Array.isArray(j) ? j : [j];
+        arr.forEach((x) => {
+          if (!x || typeof x !== 'object') return;
+          nodes.push(x);
+          if (Array.isArray(x['@graph'])) x['@graph'].forEach((g) => { if (g && typeof g === 'object') nodes.push(g); });
+        });
+      } catch (e) { /* 单个脚本坏了不影响其它来源 */ }
+    });
+    return nodes;
+  };
+
+  const firstParagraph = () => {
+    const main = document.querySelector('article, main, [role="main"]') || document.body;
+    let best = '';
+    main.querySelectorAll('p').forEach((p) => {
+      const t = clean(p.textContent);
+      if (t.length > best.length && t.length >= 60) best = t;
+    });
+    return best;
+  };
+
+  const biggestImage = () => {
+    let best = '', area = 0;
+    document.querySelectorAll('img').forEach((img) => {
+      const w = img.naturalWidth || img.width || 0;
+      const h = img.naturalHeight || img.height || 0;
+      const a = w * h;
+      if (a > area && w >= 300) { area = a; best = img.currentSrc || img.src || ''; }
+    });
+    return best;
+  };
+
+  function extract() {
+    const ld = readJsonLd();
+    const ldStr = (keys) => {
+      for (const it of ld) {
+        for (const k of keys) {
+          const v = it[k];
+          if (typeof v === 'string' && clean(v)) return clean(v);
+          if (v && typeof v === 'object' && typeof v.name === 'string') return clean(v.name);
+          if (Array.isArray(v) && v[0]) {
+            if (typeof v[0] === 'string') return clean(v[0]);
+            if (v[0] && typeof v[0].name === 'string') return clean(v[0].name);
+          }
+        }
+      }
+      return '';
+    };
+    const ldType = (() => {
+      for (const it of ld) {
+        const t = it['@type'];
+        if (typeof t === 'string' && t) return t;
+        if (Array.isArray(t) && t.length) return String(t[0]);
+      }
+      return '';
+    })();
+    const ldImage = (() => {
+      for (const it of ld) {
+        const v = it.image || it.thumbnailUrl;
+        if (typeof v === 'string') return v;
+        if (v && typeof v === 'object') return v.url || v.contentUrl || '';
+        if (Array.isArray(v) && v[0]) return typeof v[0] === 'string' ? v[0] : (v[0] && (v[0].url || v[0].contentUrl)) || '';
+      }
+      return '';
+    })();
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    const canonical = abs(clean(canonicalEl && canonicalEl.getAttribute('href')) || location.href);
+
+    // 注意：不少站点用 <meta name="og:xxx"> 而不是 property=，两种都要兼容
+    const og = (k) => meta('meta[property="' + k + '"], meta[name="' + k + '"]');
+    const title = pick(
+      og('og:title'), meta('meta[name="twitter:title"]'),
+      ldStr(['headline', 'name']), document.title, host
+    );
+    const desc = pick(
+      og('og:description'), meta('meta[name="twitter:description"]'),
+      meta('meta[name="description"]'), ldStr(['description']), firstParagraph()
+    ).slice(0, 1000);
+    const image = abs(pick(
+      og('og:image:secure_url'), og('og:image'),
+      meta('meta[name="twitter:image"]'), meta('link[rel="image_src"]'), ldImage, biggestImage()
+    ));
+    const site = pick(og('og:site_name'), ldStr(['publisher']), host);
+    const author = pick(meta('meta[name="author"]'), ldStr(['author']), (document.querySelector('[rel="author"]') || {}).textContent);
+    const publishedRaw = pick(
+      meta('meta[property="article:published_time"]'), meta('meta[name="pubdate"]'),
+      meta('meta[name="date"]'), ldStr(['datePublished'])
+    );
+    const published = publishedRaw ? String(publishedRaw).slice(0, 10) : '';
+    const updatedRaw = pick(
+      meta('meta[property="article:modified_time"]'), meta('meta[property="og:updated_time"]'),
+      meta('meta[name="last-modified"]'), ldStr(['dateModified'])
+    );
+    const updated = updatedRaw ? String(updatedRaw).slice(0, 10) : '';
+    const type = pick(og('og:type'), ldType, document.querySelector('article') ? 'article' : '');
+    const lang = pick(document.documentElement.getAttribute('lang'), meta('meta[http-equiv="content-language"]'), navigator.language);
+    const bodyNode = document.querySelector('article, main, [role="main"]') || document.body || document.documentElement;
+    const bodyText = clean(bodyNode.innerText || bodyNode.textContent || '');
+    const excerpt = desc && bodyText.indexOf(desc.slice(0, 24)) === 0 ? '' : bodyText.slice(0, 420);
+    // 阅读时长：中文按 400 字/分，英文按 220 词/分
+    const cjkCount = (bodyText.match(/[\u4e00-\u9fff]/g) || []).length;
+    const wordCount = (bodyText.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9']+/g) || []).length;
+    const readingMin = Math.max(1, Math.round(cjkCount / 400 + wordCount / 220));
+
+    return {
+      host: host,
+      title: title.slice(0, 120),
+      desc: desc,
+      excerpt: excerpt,
+      image: image,
+      site: site,
+      author: author.slice(0, 60),
+      published: published,
+      updated: updated,
+      readingMin: readingMin,
+      type: type.slice(0, 24),
+      lang: lang.slice(0, 16),
+      canonical: canonical,
+      wordCount: bodyText.length,
+      imgCount: document.querySelectorAll('img').length,
+      linkCount: document.querySelectorAll('a[href]').length
+    };
+  }
+
+  // 图片探测：og:image 可能 404 / 被 CSP 拦，逐个试，失败换下一个
+  const probeImage = (url) => new Promise((resolve) => {
+    if (!url) return resolve(false);
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 1500);
+    img.onload = () => { clearTimeout(timer); resolve(true); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = url;
+  });
+
+  const linkHref = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return '';
+    return abs(el.getAttribute('href') || '');
+  };
+
+  const iconCandidates = (primary) => [
+    primary,
+    linkHref('link[rel="apple-touch-icon"]'),
+    linkHref('link[rel~="icon"]'),
+    linkHref('link[rel="shortcut icon"]'),
+    abs('/favicon.ico')
+  ].filter(Boolean);
+
+  async function pickIcon(primary) {
+    const seen = new Set();
+    const deadline = Date.now() + 2600;   // 整体最多等 2.6 秒，避免坏图拖慢出卡
+    for (const url of iconCandidates(primary)) {
+      if (Date.now() > deadline) break;
+      if (seen.has(url)) continue;
+      seen.add(url);
+      if (await probeImage(url)) return url;
+    }
+    return '';
+  }
+
+  const LANG_CN = {
+    en: '英语', ja: '日语', ko: '韩语', fr: '法语', de: '德语', es: '西班牙语', ru: '俄语',
+    pt: '葡萄牙语', it: '意大利语', ar: '阿拉伯语', hi: '印地语', th: '泰语', vi: '越南语',
+    tr: '土耳其语', nl: '荷兰语', pl: '波兰语', sv: '瑞典语', id: '印尼语', ms: '马来语',
+    uk: '乌克兰语', he: '希伯来语', fa: '波斯语', el: '希腊语', da: '丹麦语', fi: '芬兰语',
+    no: '挪威语', cs: '捷克语', hu: '匈牙利语', ro: '罗马尼亚语', sk: '斯洛伐克语',
+    bg: '保加利亚语', hr: '克罗地亚语', sr: '塞尔维亚语', lt: '立陶宛语', lv: '拉脱维亚语',
+    et: '爱沙尼亚语', sl: '斯洛文尼亚语', ca: '加泰罗尼亚语', fil: '菲律宾语', bn: '孟加拉语'
+  };
+  function langLabel(code) {
+    const raw = String(code || '').trim();
+    if (!raw) return '';
+    if (/^zh/i.test(raw)) return /hant|tw|hk|mo/i.test(raw) ? '繁体中文' : '简体中文';
+    const key = raw.toLowerCase().split(/[-_]/)[0];
+    if (LANG_CN[key]) return LANG_CN[key];
+    try {
+      const dn = new Intl.DisplayNames(['zh-CN'], { type: 'language' });
+      const n = dn.of(raw);
+      if (n && n !== raw) return n;
+    } catch (e) { /* 老浏览器没有 Intl.DisplayNames */ }
+    return raw;
+  }
+
+  function buildModel(d) {
+    const items = [
+      { k: '站点', v: d.site && d.site !== d.host ? d.site : '' },
+      { k: '域名', v: d.host }
+    ].filter((it) => it.v);
+    const blocks = [];
+    if (items.length) blocks.push({ type: 'kv', label: '页面信息', items: items });
+    if (d.desc) blocks.push({ type: 'text', label: '摘要', text: d.desc, maxLines: 6 });
+    if (d.excerpt) blocks.push({ type: 'text', label: '正文摘录', text: d.excerpt, maxLines: 5 });
+
+    return {
+      badge: (d.type || 'WEB PAGE').toUpperCase(),
+      id: d.host,
+      icon: d.image,
+      title: d.title,
+      subtitle: d.site,
+      chips: [d.type, langLabel(d.lang)].filter(Boolean),
+      accent: '#0A84FF',
+      accent2: '#64D2FF',
+      kpis: [
+        { label: '阅读时长', value: d.readingMin + ' 分钟', tone: 'accent' },
+        { label: '发布', value: d.published || '' },
+        { label: '最近更新', value: d.updated || '' },
+        { label: '作者', value: d.author || '' }
+      ].filter((k) => k.value),
+      blocks: blocks,
+      qr: d.canonical,
+      qrLabel: String(d.canonical).replace(/^https?:\/\//, ''),
+      brand: 'MiniiOS',
+      stamp: new Date().toISOString().slice(0, 10)
+    };
+  }
+
+  const hostEl = document.createElement('div');
+  hostEl.id = 'universal-card-host';
+  const shadow = hostEl.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `
+    <style>
+      ${OmniDesign.css({ accent: '#0A84FF', accent2: '#64D2FF', accentDark: '#0A84FF', accentDark2: '#64D2FF' })}
+      :host { all: initial; }
+      * { box-sizing: border-box; }
+      .fab {
+        position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+        z-index: 2147483646; color: #fff; font-size: 17px; line-height: 1; font-weight: 700;
+        background: linear-gradient(180deg, #0A84FF, #64D2FF);
+        box-shadow: 0 12px 26px -10px rgba(0, 122, 255, .62), inset 0 1px 0 rgba(255,255,255,.4);
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        transition: transform .16s ease;
+      }
+      .fab:active { transform: scale(.94); }
+      .mask {
+        position: fixed; inset: 0; z-index: 2147483647; background: rgba(8,10,14,.66);
+        display: none; align-items: center; justify-content: center; padding: 10px;
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      }
+      .mask.on { display: flex; }
+      .box {
+        background: linear-gradient(180deg, #FFFFFF 0%, #F6F6FA 100%);
+        border: 1px solid var(--line-strong, rgba(0,0,0,.12));
+        border-radius: 20px; padding: 12px;
+        width: min(92vw, 400px); max-width: 92vw; max-height: 92vh;
+        overflow: auto; text-align: left;
+        box-shadow: 0 40px 80px -28px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.28);
+      }
+      .uni-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 2px 2px 10px; margin-bottom: 10px;
+        border-bottom: 1px solid var(--line, rgba(0,0,0,.07));
+        font-size: 13px; font-weight: 650; letter-spacing: -.01em; color: var(--ink, #1D1D1F);
+      }
+      .uni-x {
+        width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer;
+        border: 0; border-radius: 8px; background: var(--field, rgba(120,120,128,.10));
+        color: var(--ink-sub, #6E6E73); font-size: 15px; line-height: 1;
+      }
+      .holder { width: 100%; }
+      .holder canvas, .holder img { display: block; width: 100% !important; height: auto !important; margin: 0 auto; border-radius: 10px; }
+      .textbar, .row { width: 100%; }
+      .textbar { margin-top: 12px; }
+      .custom-text {
+        display: block; width: 100%; min-height: 54px; max-height: 120px; padding: 9px 11px;
+        text-align: left;
+        border: 1px solid #e3e5ea; border-radius: 10px; resize: vertical;
+        background: #f6f7f9; color: #1d1d1f; outline: none;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+        font-size: 12.5px; line-height: 1.55;
+        -webkit-user-select: text !important; user-select: text !important;
+        -webkit-touch-callout: default;
+      }
+      .custom-text:focus { border-color: #007AFF; background: #fff; box-shadow: 0 0 0 3px rgba(0,122,255,.12); }
+      .custom-text::placeholder { color: #a1a1a6; }
+      @media (max-width: 480px) { .custom-text { font-size: 16px; } }
+      .row {
+        display: flex; gap: 8px; justify-content: center; margin-top: 6px; flex-wrap: wrap;
+        position: sticky; bottom: 0; z-index: 2;
+        padding: 8px 0 2px; background: #fff; border-top: 1px solid #f0f1f4;
+      }
+      .row button {
+        height: 34px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+        border: 1px solid #e3e5ea; background: #f6f7f9; color: #1d1d1f;
+        font-size: 12.5px; font-weight: 600;
+      }
+      .row button.primary { background: #007AFF; border-color: #007AFF; color: #fff; }
+      .hint { margin-top: 8px; font-size: 10.5px; color: #8d939c; text-align: center; }
+      .loading { padding: 46px 26px; color: #6e6e73; font-size: 13px; text-align: center; }
+    </style>
+    <button class="fab" type="button" title="生成本页分享卡">▤</button>
+    <div class="mask">
+      <div class="box">
+        <div class="uni-head"><span>网页卡片</span><button class="uni-x" type="button" title="关闭">×</button></div>
+        <div class="metrics omni-attrs" style="padding:2px 2px 10px;gap:10px;text-align:left;"></div>
+        <div class="holder"><div class="loading">正在提取并翻译本页信息…</div></div>
+        <div class="hint">信息来自本页 OG / JSON-LD / 正文，缺失时留空</div>
+        <div class="row">
+          <button class="primary" type="button" data-act="copy">复制图片</button>
+          <button type="button" data-act="save">导出</button>
+          <button type="button" data-act="text">复制文本</button>
+        </div>
+      </div>
+    </div>`;
+
+  const fab = shadow.querySelector('.fab');
+  const mask = shadow.querySelector('.mask');
+  const holder = shadow.querySelector('.holder');
+
+  let lastCanvas = null;
+  let lastModel = null;
+  let busy = false;
+  let renderSeq = 0;
+  let extractCache = null;
+
+  const close = () => mask.classList.remove('on');
+
+  const renderCard = async () => {
+    if (busy) return;
+    busy = true;
+    const seq = ++renderSeq;
+    holder.innerHTML = '<div class="loading">正在提取并翻译本页信息…</div>';
+    try {
+      // 同一页面只抽取一次（URL 变化后失效）
+      if (!extractCache || extractCache.href !== location.href) {
+        extractCache = { href: location.href, data: extract() };
+      }
+      const data = extractCache.data;
+
+      // 翻译：标题 / 摘要 / 正文摘录 / 类型（中文占比高的文本会自动跳过）
+      // 最多等 4 秒，超时先出原文卡，译文会在缓存里继续沉淀，下次打开即用
+      const tr = (t) => (t ? OmniTranslator.auto(t) : Promise.resolve(t));
+      // 名称与网址保持原文，其余翻译
+      const trTask = Promise.all([Promise.resolve(data.title), tr(data.desc), tr(data.excerpt), tr(data.type)]);
+      const trCap = new Promise((r) => setTimeout(() => r(null), 4000));
+      const iconTask = (extractCache.icon !== undefined) ? Promise.resolve(extractCache.icon) : pickIcon(data.image);
+      const [trRes, icon] = await Promise.all([Promise.race([trTask, trCap]), iconTask]);
+      extractCache.icon = icon;
+      const [tTitle, tDesc, tExcerpt, tType] = trRes || [data.title, data.desc, data.excerpt, data.type];
+
+      const shown = Object.assign({}, data, {
+        title: tTitle || data.title,
+        desc: tDesc,
+        excerpt: tExcerpt,
+        type: tType || data.type,
+        image: icon
+      });
+      lastModel = buildModel(shown);
+      const canvas = await OmniCard.render(lastModel);
+      if (seq !== renderSeq) return;   // 期间又触发了新渲染，丢弃这次结果
+      lastCanvas = canvas;
+      holder.innerHTML = '';
+      canvas.style.width = '100%';
+      canvas.style.height = 'auto';
+      canvas.style.borderRadius = '10px';
+      holder.appendChild(canvas);
+    } catch (e) {
+      holder.innerHTML = '<div class="loading">生成失败：' + esc(e && e.message || e) + '</div>';
+    } finally {
+      busy = false;
+    }
+  };
+
+  fab.addEventListener('click', () => {
+    mask.classList.add('on');
+    renderCard();
+  });
+  mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+  const uniX = shadow.querySelector('.uni-x');
+  if (uniX) uniX.addEventListener('click', close);
+  shadow.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+
+  shadow.querySelectorAll('.row button').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const act = btn.getAttribute('data-act');
+      if (act === 'close') return close();
+      if (act === 'copy' && lastCanvas) {
+        const res = await OmniCard.copy(lastCanvas);
+        btn.textContent = OmniCard.label(res);
+        setTimeout(() => { btn.textContent = '复制图片'; }, 1800);
+      } else if (act === 'save' && lastCanvas) {
+        await OmniCard.save(lastCanvas, (host + '_card.png').replace(/[^\w.-]/g, '_'));
+        btn.textContent = '已导出';
+        setTimeout(() => { btn.textContent = '导出'; }, 1800);
+      } else if (act === 'text' && lastModel) {
+        const custom = (typeof OmniMemo !== 'undefined' ? OmniMemo.get() : '');
+        const txt = [lastModel.title, lastModel.subtitle, custom, lastModel.qr].filter(Boolean).join('\n');
+        try { await navigator.clipboard.writeText(txt); btn.textContent = '已复制'; }
+        catch (e) { btn.textContent = '复制失败'; }
+        setTimeout(() => { btn.textContent = '复制文本'; }, 1800);
+      }
+    });
+  });
+
+  (document.body || document.documentElement).appendChild(hostEl);
+  try { OmniLink.attach(shadow); } catch (e) { /* 忽略 */ }
+  try { OmniMemo.attach(shadow); } catch (e) { /* 忽略 */ }
+})();
+
+// ============================================================
+// 全局交互增强：Esc 关闭面板；icon-only 按钮补 aria-label
+// ============================================================
+(function () {
+  'use strict';
+  const hosts = () => document.querySelectorAll('[id$="-extractor-host"]');
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    hosts().forEach(function (host) {
+      const sr = host.shadowRoot;
+      if (!sr) return;
+      const panel = sr.querySelector('.panel');
+      const launcher = sr.querySelector('.launcher');
+      if (panel && launcher && !panel.hidden) { panel.hidden = true; launcher.hidden = false; }
+    });
+  }, true);
+
+  let t = null;
+  const decorate = function () {
+    hosts().forEach(function (host) {
+      const sr = host.shadowRoot;
+      if (!sr) return;
+      sr.querySelectorAll('button[title]:not([aria-label])').forEach(function (btn) {
+        btn.setAttribute('aria-label', btn.getAttribute('title'));
+      });
+      // 给各平台面板补「自定义链接」与「自定义文本」区块
+      try { if (typeof OmniLink !== 'undefined') OmniLink.attach(sr); } catch (e) { /* 忽略 */ }
+      try { if (typeof OmniMemo !== 'undefined') OmniMemo.attach(sr); } catch (e) { /* 忽略 */ }
+    });
+  };
+  const schedule = function () {
+    // 页面上没有任何需要装饰的面板时不必排队（通用脚本现在会跑在所有站点）
+    if (!document.querySelector('[id$="-extractor-host"]') && !document.getElementById('universal-card-host')) return;
+    clearTimeout(t);
+    t = setTimeout(decorate, 300);
+  };
+  try {
+    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) { /* 观察器不可用则只做首屏补全 */ }
+  setTimeout(decorate, 800);
+  setTimeout(decorate, 2500);
+})();
