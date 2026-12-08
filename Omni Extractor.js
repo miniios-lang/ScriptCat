@@ -7,12 +7,13 @@
 // @name:ko            Omni Extractor
 // @namespace          shanye
 // @version            2026.12.08
-// @description        六合一元数据提取器 — 支持 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自动识别页面并提取完整元数据（名称、开发者、价格、评分、截图、语言、成就、DLC 等），生成 Apple 风格浮动面板、Canvas 分享卡片（含 QR 码），支持一键复制、中英翻译、深浅主题切换。各平台独立 IIFE 作用域，按域名自动路由，互不干扰；另附「任意网页一键成卡」。
-// @description:en     All-in-one metadata extractor for Steam, Google Play, App Store, TestFlight, Epic Games & GitHub. Auto-detects pages and extracts full metadata (name, developer, price, ratings, screenshots, languages, achievements, DLC, etc.), generates Apple-style floating panel, Canvas share card with QR code, one-click copy, CN/EN translation, and dark/light theme toggle. Each platform runs in its own isolated IIFE scope with hostname-based routing.
-// @description:zh-TW  六合一元數據提取器 — 支援 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub。自動識別頁面並提取完整元數據（名稱、開發者、價格、評分、截圖、語言、成就、DLC 等），生成 Apple 風格浮動面板、Canvas 分享卡片（含 QR 碼），支援一鍵複製、中英翻譯、深淺主題切換。各平台獨立 IIFE 作用域，按域名自動路由，互不干擾。
-// @description:ja     Steam / Google Play / App Store / TestFlight / Epic Games / GitHub の6-in-1メタデータ抽出ツール。ページを自動検出し、名前・開発者・価格・評価・スクリーンショット・言語・実績・DLCなどの完全なメタデータを抽出。Appleスタイルのフローティングパネル、QRコード付きCanvas共有カード、ワンクリックコピー、中英語翻訳、ダーク/ライトテーマ切替をサポート。各プラットフォームはホスト名ベースのルーティングで独立したIIFEスコープで動作。
-// @description:ko     Steam / Google Play / App Store / TestFlight / Epic Games / GitHub용 6-in-1 메타데이터 추출기. 페이지를 자동 감지하여 이름, 개발자, 가격, 평점, 스크린샷, 언어, 업적, DLC 등 전체 메타데이터를 추출합니다. Apple 스타일 플로팅 패널, QR 코드가 포함된 Canvas 공유 카드, 원클릭 복사, 중영 번역, 다크/라이트 테마 전환을 지원합니다. 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다.
+// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.08 · 许可 MIT。
+// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.08 · License MIT.
+// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.08 · 授權 MIT。
+// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.08 · ライセンス MIT。
+// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.08 · 라이선스 MIT.
 // @author             shanye
+// @category           工具
 // @supportURL         https://forum.qoder.com/
 // @homepageURL        https://qr61.cn/oafvc7/qto0XCO?hasredirect=1&lid=3npcq99f3e6tibsl1&rlid=gcfdespis4btibskv
 // @match        https://store.steampowered.com/app/*
@@ -50,33 +51,132 @@
 // @connect      *
 // @connect      fanyi-api.baidu.com
 // @connect      tmt.tencentcloudapi.com
+// @connect      transmart.qq.com
+// @connect      edge.microsoft.com
+// @connect      api-edge.cognitive.microsofttranslator.com
 // @run-at       document-idle
 // @license      MIT
 // ==/UserScript==
 
+// ════════════════════════════════════════════════════════════════════════════
+//  Omni Extractor — 内置说明文档（随脚本分发；完整版见同目录「Omni Extractor 说明.md」）
+// ════════════════════════════════════════════════════════════════════════════
+//  脚本分类：工具 / 网页信息提取（用户脚本 · Tampermonkey / ScriptCat / Violentmonkey）
+//  版本号  ：2026.12.08
+//  许可协议：MIT
+//  作者    ：shanye
+//  运行时机：document-idle
+//
+//  【一句话】在 Steam / Google Play / App Store / TestFlight / Epic Games / GitHub 的
+//            商品/仓库页自动提取完整元数据，生成 Apple 风格浮动面板与可导出的分享卡片
+//            （含二维码）；在其它任意 http(s) 网页提供「一键成卡」。
+//
+//  【支持站点与提取内容】
+//    · Steam        store.steampowered.com/app/*          评分、价格与折扣、开发者、发行商、平台、
+//                                                       发布日期、成就、DLC、类型、支持语言、
+//                                                       简介、详细介绍、精简链接
+//    · Google Play  play.google.com/store/{apps,games}/details*
+//                                                       评分、价格、安装量、开发者、版本、内容分级、
+//                                                       系统要求、最近更新、应用内购买、简介、更新内容
+//    · App Store    apps.apple.com/*/app/*                评分、价格、全球最低价、最低兼容系统、
+//                                                       App 内购买列表、类别、大小、语言、介绍、
+//                                                       RantBase 真实口碑
+//    · TestFlight   testflight.apple.com/join/*           平台、版本、类别、名额状态、大小、发布日期、
+//                                                       介绍、测试内容、内测链接
+//    · Epic Games   store.epicgames.com/*/p/*            价格、折扣、优惠截止、平台、开发者、发行商、
+//                                                       发布日期、年龄分级、成就、简介、DLC 列表
+//                                                       （购买/结算/账号页与 iframe 内不弹面板）
+//    · GitHub       github.com/*/*                        Stars、Forks、Watching、Issues、许可证、贡献者、
+//                                                       大小、创建与最近活动、Release、语言构成、
+//                                                       描述、README 摘要、克隆链接
+//    · 任意网页      其余 http(s) 页面                     OG / JSON-LD / 正文 → 标题、摘要、正文摘录、
+//                                                       作者、发布与更新时间、语言、阅读时长、
+//                                                       页面元素统计（图片/链接数）
+//
+//  【面板与交互】
+//    · 右下角悬浮按钮（launcher）展开/收起面板；面板顶部「刷新」「关闭」；Esc 全局收起。
+//    · 底部按钮：文本/JSON 格式切换 + 复制信息、复制图片、导出图片、切换深浅主题。
+//    · 每个指标右侧的复制按钮可单独复制该字段；「精简链接」悬停（移动端点击）显示二维码。
+//    · 备注（≤200 字）与自定义链接：填写后导出的分享卡片会附带备注文本，二维码指向自定义链接。
+//    · 通用网页卡片默认只显示悬浮按钮，点击后才提取并展开；平台面板抽取完成后自动展开。
+//
+//  【分享卡片】1125×2436 PNG（iPhone X @3x），含品牌头、图标标题、指标卡、文本/键值/标签/
+//            列表/语言条区块、二维码与日期戳；复制走「剪贴板 → 系统分享面板 → 长按保存」降级链。
+//
+//  【翻译】英文内容自动译为中文；引擎顺序 百度 → 腾讯云 TMT → 腾讯交互翻译 → 微软 Edge → Google，
+//          其中 腾讯交互翻译 / 微软 Edge / Google 免密钥恒可用，未配密钥的引擎自动跳过；
+//          失败自动降级、每引擎重试 1 次、连续失败 2 次熔断 60 秒、结果缓存 300 条；
+//          中文占比过高或文本过短自动跳过，译文与原文相同则回退原文。
+//
+//  【配置】左下角齿轮打开配置面板（保存后即时生效，无需刷新）：
+//    · GitHub Personal Access Token（仅 public_repo）→ API 限额 60 次/小时 提升到 5000 次/小时
+//    · 百度翻译 appid/secret、腾讯云 TMT SecretId/SecretKey、引擎启用顺序、超时与重试
+//      （腾讯交互翻译 / 微软 Edge / Google 免密钥，无需填写）
+//    · GM 存储键：omni_github_config / omni_translate_config / omni_export_format /
+//                 <平台>_extractor_theme（深浅主题）/ appstore_lowest_<appId>（30 分钟缓存）
+//    · sessionStorage：ghApiCache:*（5 分钟）、ghHtmlStats:*（10 分钟）、
+//                      omni_memo:<url>、omni_link:<url>
+//
+//  【结构】顶层共享模块：TRANSLATE_CONFIG / GITHUB_CONFIG / applyStoredConfig / OmniTranslator /
+//          OmniExporter / OmniConfig / OmniDesign / OmniCard / OmniTheme / OmniPanelFallback /
+//          OmniMemo / OmniLink / wrapCardMemo / wrapCardLink；每个平台一个独立 IIFE：
+//          Module 1 CONFIG → 2 STATE → 3 Utils → 4 Extractor → 5 ThemeManager → 6 View →
+//          7 ShareCard → 8 InteractionController → 9 CoreBridge → 10 PageObserver；
+//          末尾 IIFE 负责 Esc 收起、aria-label 补全与备注/自定义链接注入。
+//
+//  【注意事项】
+//    · @match *://*/* 使脚本在所有页面运行：非内置站点只会出现一个「一键成卡」悬浮按钮；
+//      平台面板与通用卡片通过 BUILTIN 名单互斥，不会同时出现。
+//    · iframe 内不注入（Epic、通用卡片均跳过）；Epic 购买/结算页会主动撤掉面板。
+//    · 跨域请求全部走 GM_xmlhttpRequest，@connect 含通配 *。
+//    · Google Play 依赖页面内嵌 ds:N 索引路径，站点改版可能失效；Epic 未取到 offer 时
+//      价格/折扣/优惠截止可能缺失；GitHub 未填 Token 易触发限流（内置熔断 + DOM/HTML 兜底）。
+//    · 抽取或渲染异常时统一显示「解析失败」兜底面板（OmniPanelFallback）。
+// ════════════════════════════════════════════════════════════════════════════
+
 
 // ============================================================
-// 翻译配置 — 多引擎可选（主: 百度 | 替补A: 腾讯云TMT | 兜底B: Google）
+// 翻译配置 — 多引擎可选（主: 百度 | 替补A: 腾讯云TMT | 免密钥: 腾讯交互翻译 / 微软 Edge | 兜底: Google）
 // ============================================================
 // 【密钥申请】
 //   百度   → https://fanyi-api.baidu.com 通用文本翻译，标准版免费不限字符
 //   腾讯云 → https://console.cloud.tencent.com/tmt 开通机器翻译；
 //            密钥在 https://console.cloud.tencent.com/cam/capi（SecretId/SecretKey）
-//   Google → 无需密钥（海外环境可达，国内大概率被墙，仅作兜底）
+//   腾讯交互翻译 transmart → 免密钥（POST https://transmart.qq.com/api/imt，国内可达）
+//   微软 Edge 翻译        → 免密钥（先 GET https://edge.microsoft.com/translate/auth 取 JWT，
+//                           再调 api-edge.cognitive.microsofttranslator.com，Token 缓存 ~9 分钟）
+//   Google → 免密钥（海外环境可达，国内大概率被墙，仅作兜底）
 // 【引擎启用顺序】engines 数组从上到下依次尝试，失败自动降级到下一个
-//   'baidu'   → 百度（需 appid + secret）
-//   'tencent' → 腾讯云 TMT（需 secretId + secretKey）
-//   'google'  → Google 免费接口（无需密钥，恒可用）
-//   未配置密钥的引擎会自动跳过（google 除外）
+//   'baidu'     → 百度（需 appid + secret）
+//   'tencent'   → 腾讯云 TMT（需 secretId + secretKey）
+//   'transmart' → 腾讯交互翻译（免密钥，恒可用）
+//   'edge'      → 微软 Edge 翻译（免密钥，恒可用）
+//   'google'    → Google 免费接口（免密钥，恒可用）
+//   未配置密钥的引擎会自动跳过（transmart / edge / google 除外）
 // 【切换策略】strategy: 'sequential' = 按顺序自动降级（当前唯一支持）
 // 【超时/重试】timeouts 各引擎超时(ms)；retries 各引擎失败后在本引擎内的重试次数（之后才降级）
 const TRANSLATE_CONFIG = {
-  engines: ['baidu', 'tencent', 'google'],
+  engines: ['baidu', 'tencent', 'transmart', 'edge', 'google'],
   strategy: 'sequential',
   baidu: { appid: '', secret: '' },
   tencent: { secretId: '', secretKey: '' },
-  timeouts: { baidu: 8000, tencent: 8000, google: 8000 },
-  retries: { baidu: 1, tencent: 1, google: 1 }
+  timeouts: { baidu: 8000, tencent: 8000, transmart: 8000, edge: 10000, google: 8000 },
+  retries: { baidu: 1, tencent: 1, transmart: 1, edge: 1, google: 1 }
+};
+
+// 引擎清单与配置结构版本：新增免密钥引擎时提升版本号。
+// 旧版存储（没有 enginesVersion 字段）在下次加载时把新引擎补进启用顺序，
+// 插在 google 之前以保持 google 兜底；已存过新版配置的用户则完全尊重其勾选。
+const TRANSLATE_ENGINE_ORDER = ['baidu', 'tencent', 'transmart', 'edge', 'google'];
+const TRANSLATE_NEW_ENGINES = ['transmart', 'edge'];
+const TRANSLATE_SCHEMA_VERSION = 2;
+const mergeNewEngines = (list) => {
+  const have = (Array.isArray(list) ? list : []).filter((e) => TRANSLATE_ENGINE_ORDER.indexOf(e) >= 0);
+  const missing = TRANSLATE_NEW_ENGINES.filter((e) => have.indexOf(e) < 0);
+  if (!missing.length) return have.length ? have : TRANSLATE_ENGINE_ORDER.slice();
+  const gi = have.indexOf('google');
+  if (gi < 0) return have.concat(missing);
+  return have.slice(0, gi).concat(missing, have.slice(gi));
 };
 
 // ============================================================
@@ -97,7 +197,9 @@ const GITHUB_CONFIG = {
     if (g && typeof g === 'object') Object.assign(GITHUB_CONFIG, g);
     const t = (typeof GM_getValue === 'function') ? GM_getValue('omni_translate_config', null) : null;
     if (t && typeof t === 'object') {
-      if (Array.isArray(t.engines)) TRANSLATE_CONFIG.engines = t.engines;
+      if (Array.isArray(t.engines)) {
+        TRANSLATE_CONFIG.engines = (t.enginesVersion >= TRANSLATE_SCHEMA_VERSION) ? t.engines.slice() : mergeNewEngines(t.engines);
+      }
       if (t.baidu && typeof t.baidu === 'object') Object.assign(TRANSLATE_CONFIG.baidu, t.baidu);
       if (t.tencent && typeof t.tencent === 'object') Object.assign(TRANSLATE_CONFIG.tencent, t.tencent);
       if (t.timeouts && typeof t.timeouts === 'object') Object.assign(TRANSLATE_CONFIG.timeouts, t.timeouts);
@@ -110,7 +212,7 @@ const GITHUB_CONFIG = {
 
 // ============================================================
 // Shared translator (英译中 · 多引擎)
-// 语言检测 + 英译中(含中文标点修正) + 多引擎(百度/腾讯云/Google)
+// 语言检测 + 英译中(含中文标点修正) + 多引擎(百度/腾讯云/腾讯交互翻译/微软Edge/Google)
 // 按顺序自动降级 + 失败重试 + 切换日志
 // ============================================================
 const OmniTranslator = (() => {
@@ -306,14 +408,150 @@ const OmniTranslator = (() => {
     });
   });
 
-  const ENGINE_HANDLERS = { baidu: translateBaidu, tencent: translateTencent, google: translateGoogle };
-  const ENGINE_LABELS = { baidu: '百度', tencent: '腾讯云', google: 'Google' };
+  // —— 引擎 4: 腾讯交互翻译 transmart（免密钥；国内可达）——
+  // text_list 本身支持多段，这里仍按上限分片逐段请求，失败时能定位到具体分段。
+  const translateTransmart = async (text, timeout) => {
+    if (typeof GM_xmlhttpRequest !== 'function') return { ok: false, error: 'GM_xmlhttpRequest 不可用' };
 
-  // 过滤出已配置密钥的引擎（google 无需密钥恒可用）
-  const getEnabledEngines = () => (TRANSLATE_CONFIG.engines || ['baidu', 'tencent', 'google']).filter((name) => {
+    const once = (q) => new Promise((resolve) => {
+      const payload = {
+        header: { fn: 'basic_translation', client_key: 'browser-chrome-110.0.0-MiniiOS' },
+        type: 'plain',
+        model_category: 'normal',
+        source: { lang: 'en', text_list: [q] },
+        target: { lang: 'zh' }
+      };
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: 'https://transmart.qq.com/api/imt',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        data: JSON.stringify(payload),
+        timeout: timeout || 8000,
+        onload: (resp) => {
+          if (resp.status && (resp.status < 200 || resp.status >= 300)) {
+            return resolve({ ok: false, error: 'HTTP ' + resp.status });
+          }
+          try {
+            const j = JSON.parse(resp.responseText);
+            const list = (j && j.translations) || [];
+            const result = list.map((it) => {
+              if (typeof it === 'string') return it;
+              return (it && (it.trans_text || it.text || it.dst)) || '';
+            }).join('');
+            return result ? resolve({ ok: true, text: result }) : resolve({ ok: false, error: '返回空结果' });
+          } catch (e) { resolve({ ok: false, error: '解析失败' }); }
+        },
+        onerror: () => resolve({ ok: false, error: '网络错误' }),
+        ontimeout: () => resolve({ ok: false, error: '超时' })
+      });
+    });
+
+    const chunks = splitForApi(text, 1200);
+    const out = [];
+    for (const part of chunks) {
+      const r = await once(part);
+      if (!r.ok) return r;
+      out.push(r.text);
+    }
+    return { ok: true, text: out.join('\n') };
+  };
+
+  // —— 引擎 5: 微软 Edge 翻译（免密钥；先换 JWT 再翻译，Token 缓存 ~9 分钟）——
+  const _edgeAuth = { token: '', exp: 0 };
+  const EDGE_TOKEN_TTL = 540000; // 9 分钟（官方 Token 有效期 10 分钟，留 1 分钟余量）
+  const fetchEdgeToken = (timeout) => new Promise((resolve) => {
+    if (_edgeAuth.token && Date.now() < _edgeAuth.exp) return resolve({ ok: true, token: _edgeAuth.token });
+    GM_xmlhttpRequest({
+      method: 'GET',
+      url: 'https://edge.microsoft.com/translate/auth',
+      timeout: timeout || 8000,
+      onload: (resp) => {
+        if (resp.status && (resp.status < 200 || resp.status >= 300)) {
+          return resolve({ ok: false, error: '取 Token 失败 HTTP ' + resp.status });
+        }
+        const token = String(resp.responseText || '').trim();
+        if (!token || token.length < 40) return resolve({ ok: false, error: 'Token 为空' });
+        _edgeAuth.token = token;
+        _edgeAuth.exp = Date.now() + EDGE_TOKEN_TTL;
+        resolve({ ok: true, token: token });
+      },
+      onerror: () => resolve({ ok: false, error: '取 Token 网络错误' }),
+      ontimeout: () => resolve({ ok: false, error: '取 Token 超时' })
+    });
+  });
+
+  const translateEdge = async (text, timeout) => {
+    if (typeof GM_xmlhttpRequest !== 'function') return { ok: false, error: 'GM_xmlhttpRequest 不可用' };
+
+    const once = (q) => new Promise((resolve) => {
+      (async () => {
+        const tk = await fetchEdgeToken(timeout);
+        if (!tk.ok) return resolve(tk);
+        GM_xmlhttpRequest({
+          method: 'POST',
+          url: 'https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0&from=en&to=zh-Hans',
+          headers: {
+            'Content-Type': 'application/json; charset=UTF-8',
+            'Authorization': 'Bearer ' + tk.token
+          },
+          data: JSON.stringify([{ Text: q }]),
+          timeout: timeout || 10000,
+          onload: (resp) => {
+            // 401/403：Token 失效 → 清缓存，交给外层重试机制重新取 Token
+            if (resp.status === 401 || resp.status === 403) {
+              _edgeAuth.token = ''; _edgeAuth.exp = 0;
+              return resolve({ ok: false, error: 'Token 失效 HTTP ' + resp.status });
+            }
+            if (resp.status && (resp.status < 200 || resp.status >= 300)) {
+              return resolve({ ok: false, error: 'HTTP ' + resp.status });
+            }
+            try {
+              const j = JSON.parse(resp.responseText);
+              const first = Array.isArray(j) ? j[0] : null;
+              const t = first && first.translations && first.translations[0];
+              const result = (t && (t.text || t.trans_text)) || '';
+              return result ? resolve({ ok: true, text: result }) : resolve({ ok: false, error: '返回空结果' });
+            } catch (e) { resolve({ ok: false, error: '解析失败' }); }
+          },
+          onerror: () => resolve({ ok: false, error: '网络错误' }),
+          ontimeout: () => resolve({ ok: false, error: '超时' })
+        });
+      })();
+    });
+
+    const chunks = splitForApi(text, 1800);
+    const out = [];
+    for (const part of chunks) {
+      const r = await once(part);
+      if (!r.ok) return r;
+      out.push(r.text);
+    }
+    return { ok: true, text: out.join('\n') };
+  };
+
+  const ENGINE_HANDLERS = {
+    baidu: translateBaidu,
+    tencent: translateTencent,
+    transmart: translateTransmart,
+    edge: translateEdge,
+    google: translateGoogle
+  };
+  const ENGINE_LABELS = {
+    baidu: '百度',
+    tencent: '腾讯云',
+    transmart: '腾讯交互翻译',
+    edge: '微软 Edge',
+    google: 'Google'
+  };
+  // 免密钥引擎：无需任何配置，恒可用
+  const KEYLESS_ENGINES = ['transmart', 'edge', 'google'];
+
+  // 过滤出可用引擎（transmart / edge / google 无需密钥恒可用；未知引擎名一律丢弃）
+  const getEnabledEngines = () => (TRANSLATE_CONFIG.engines || TRANSLATE_ENGINE_ORDER).filter((name) => {
+    if (!ENGINE_HANDLERS[name]) return false;
+    if (KEYLESS_ENGINES.indexOf(name) >= 0) return true;
     if (name === 'baidu') return !!(TRANSLATE_CONFIG.baidu.appid && TRANSLATE_CONFIG.baidu.secret);
     if (name === 'tencent') return !!(TRANSLATE_CONFIG.tencent.secretId && TRANSLATE_CONFIG.tencent.secretKey);
-    if (name === 'google') return true;
     return false;
   });
 
@@ -350,7 +588,7 @@ const OmniTranslator = (() => {
   const translate = async (text) => {
     const engines = getEnabledEngines();
     if (engines.length === 0) {
-      console.warn('[OmniTranslator] 没有可用引擎：请配置百度/腾讯密钥，或至少保留 google');
+      console.warn('[OmniTranslator] 没有可用引擎：请配置百度/腾讯密钥，或至少勾选 transmart / edge / google 之一');
       return { ok: false, text: null, error: 'no engine' };
     }
     const failures = [];
@@ -421,10 +659,46 @@ const OmniTranslator = (() => {
     return out;
   };
 
+  // ── 单引擎自检（配置面板「测试翻译」用）──
+  // 直接调用指定引擎的处理器：绕开熔断记忆与结果缓存，一次只测一个平台，
+  // 支持传入面板里尚未保存的密钥（临时覆盖 TRANSLATE_CONFIG，结束后原样还原）。
+  const testEngine = async (engine, text, override) => {
+    const handler = ENGINE_HANDLERS[engine];
+    if (!handler) return { ok: false, text: '', error: '未知引擎', ms: 0 };
+    const saved = {
+      baidu: Object.assign({}, TRANSLATE_CONFIG.baidu),
+      tencent: Object.assign({}, TRANSLATE_CONFIG.tencent)
+    };
+    if (override && override.baidu) Object.assign(TRANSLATE_CONFIG.baidu, override.baidu);
+    if (override && override.tencent) Object.assign(TRANSLATE_CONFIG.tencent, override.tencent);
+    const timeout = (TRANSLATE_CONFIG.timeouts && TRANSLATE_CONFIG.timeouts[engine]) || 8000;
+    const t0 = Date.now();
+    let r = null;
+    try {
+      r = await handler(String(text || ''), timeout);
+    } catch (e) {
+      r = { ok: false, error: '异常: ' + ((e && e.message) || e) };
+    } finally {
+      Object.assign(TRANSLATE_CONFIG.baidu, saved.baidu);
+      Object.assign(TRANSLATE_CONFIG.tencent, saved.tencent);
+    }
+    const ms = Date.now() - t0;
+    const ok = !!(r && r.ok && r.text);
+    return {
+      ok: ok,
+      text: (r && r.text) || '',
+      error: ok ? '' : ((r && r.error) || (r && r.ok ? '返回空结果' : '未知错误')),
+      ms: ms
+    };
+  };
+
   return {
     isEnglish: isEnglish,
     fixChinesePunctuation: fixChinesePunctuation,
     auto: auto,
+    testEngine: testEngine,
+    ENGINES: TRANSLATE_ENGINE_ORDER.slice(),
+    ENGINE_LABELS: ENGINE_LABELS,
     get lastError() { return _lastError; }
   };
 })();
@@ -556,8 +830,8 @@ const OmniConfig = (function () {
   'use strict';
   const GH_KEY = 'omni_github_config';
   const TR_KEY = 'omni_translate_config';
-  const ENGINES = ['baidu', 'tencent', 'google'];
-  const ENGINE_LABEL = { baidu: '百度', tencent: '腾讯云', google: 'Google' };
+  const ENGINES = TRANSLATE_ENGINE_ORDER.slice();
+  const ENGINE_LABEL = { baidu: '百度', tencent: '腾讯云', transmart: '腾讯交互翻译', edge: '微软 Edge', google: 'Google' };
 
   const get = (k, d) => (typeof GM_getValue === 'function') ? GM_getValue(k, d) : d;
   const set = (k, v) => { if (typeof GM_setValue === 'function') GM_setValue(k, v); };
@@ -565,10 +839,11 @@ const OmniConfig = (function () {
 
   const defaultTranslate = () => ({
     engines: ENGINES.slice(),
+    enginesVersion: TRANSLATE_SCHEMA_VERSION,
     baidu: { appid: '', secret: '' },
     tencent: { secretId: '', secretKey: '' },
-    timeouts: { baidu: 8000, tencent: 8000, google: 8000 },
-    retries: { baidu: 1, tencent: 1, google: 1 }
+    timeouts: { baidu: 8000, tencent: 8000, transmart: 8000, edge: 10000, google: 8000 },
+    retries: { baidu: 1, tencent: 1, transmart: 1, edge: 1, google: 1 }
   });
 
   function readGithub() { return Object.assign({ token: '' }, get(GH_KEY, { token: '' })); }
@@ -576,7 +851,9 @@ const OmniConfig = (function () {
     const d = defaultTranslate();
     const t = get(TR_KEY, null);
     if (t && typeof t === 'object') {
-      if (Array.isArray(t.engines)) d.engines = t.engines;
+      if (Array.isArray(t.engines)) {
+        d.engines = (t.enginesVersion >= TRANSLATE_SCHEMA_VERSION) ? t.engines.slice() : mergeNewEngines(t.engines);
+      }
       if (t.baidu) Object.assign(d.baidu, t.baidu);
       if (t.tencent) Object.assign(d.tencent, t.tencent);
       if (t.timeouts) Object.assign(d.timeouts, t.timeouts);
@@ -746,6 +1023,15 @@ const OmniConfig = (function () {
             flex: 1 1 auto; min-width: 0; font-size: 10.5px; line-height: 1.4;
             color: var(--ink-faint); word-break: break-all;
           }
+          /* 翻译自检：三个平台逐行输出 */
+          .tr-test-row { margin-top: 10px; }
+          .tr-out { margin-top: 8px; font-size: 10.5px; line-height: 1.55; word-break: break-all; }
+          .tr-line { color: var(--ink-faint); }
+          .tr-line.pending { color: var(--ink-faint); }
+          .tr-line.ok { color: var(--pos); }
+          .tr-line.fail { color: #FF3B30; }
+          .tr-line.skip { color: var(--ink-faint); }
+          .btn-test[disabled] { opacity: .55; cursor: default; pointer-events: none; }
 
           .engines { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; }
           .chk {
@@ -806,10 +1092,10 @@ const OmniConfig = (function () {
             <div class="row"><input id="cfg-tencent-id" type="text" value="${esc(tr.tencent.secretId)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-tencent-id">粘贴</button></div>
             <label>腾讯云 SecretKey</label>
             <div class="row"><input id="cfg-tencent-key" type="password" value="${esc(tr.tencent.secretKey)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="paste" type="button" data-for="cfg-tencent-key">粘贴</button></div>
-            <p class="hint">仅勾选且填写密钥的引擎会启用；Google 无需密钥、恒可用。</p>
-            <div class="row" style="margin-top:10px;">
-              <button class="btn-test" type="button">测试翻译</button>
-              <span class="test-out"></span>
+            <p class="hint">仅勾选且填写密钥的引擎会启用；腾讯交互翻译 / 微软 Edge / Google 免密钥、恒可用。</p>
+            <div class="tr-test-row">
+              <button class="btn-test tr-test" type="button">测试翻译</button>
+              <div class="test-out tr-out"></div>
             </div>
           </section>
         </div>
@@ -884,25 +1170,70 @@ const OmniConfig = (function () {
       });
     });
 
-    // 翻译自检：直接显示成功样例或最后一个错误（百度 54001 = 签名/密钥不匹配）
-    shadow.querySelector('.btn-test').addEventListener('click', async () => {
-      const btn = shadow.querySelector('.btn-test');
-      const out = shadow.querySelector('.test-out');
-      btn.textContent = '测试中…';
-      out.style.color = 'var(--ink-faint)';
-      out.textContent = '';
+    // 翻译自检：依次测试 百度 → 腾讯云 → 腾讯交互翻译 → 微软 Edge → Google，逐行给出成功/失败原因。
+    // 注意：这里必须用 .tr-test 定位——面板里第一个 .btn-test 是「检测 Token」，
+    // 用 .btn-test 会把监听器绑到 Token 按钮上，导致「测试翻译」点了没反应。
+    const trBtn = shadow.querySelector('.tr-test');
+    if (trBtn) trBtn.addEventListener('click', async () => {
+      const out = shadow.querySelector('.tr-out');
+      if (!out) return;
+      const val = (id) => { const el = shadow.querySelector(id); return el ? String(el.value || '').trim() : ''; };
       const sample = 'Hello world, this is a translation test from Omni Extractor.';
-      const zh = await OmniTranslator.auto(sample);
-      const ok = !!zh && zh !== sample && /[\u4e00-\u9fff]/.test(zh);
-      if (ok) {
-        out.style.color = 'var(--pos)';
-        out.textContent = '成功：' + zh.slice(0, 16);
-      } else {
-        out.style.color = '#FF3B30';
-        const err = OmniTranslator.lastError || '引擎未返回中文';
-        out.textContent = '失败：' + err.slice(0, 42);
+      // 用面板里当前填写的密钥（可能尚未保存）测试
+      const creds = {
+        baidu: { appid: val('#cfg-baidu-appid'), secret: val('#cfg-baidu-secret') },
+        tencent: { secretId: val('#cfg-tencent-id'), secretKey: val('#cfg-tencent-key') }
+      };
+      const order = (OmniTranslator && OmniTranslator.ENGINES) || ENGINES;
+      const labels = (OmniTranslator && OmniTranslator.ENGINE_LABELS) || ENGINE_LABEL;
+      const lines = order.map((engine) => ({ engine: engine, state: 'pending', text: '等待中' }));
+
+      const paint = () => {
+        out.textContent = '';
+        lines.forEach((ln, i) => {
+          const row = document.createElement('div');
+          row.className = 'tr-line ' + ln.state;
+          row.textContent = (i + 1) + '/' + order.length + ' ' + (labels[ln.engine] || ln.engine) + ' · ' + ln.text;
+          out.appendChild(row);
+        });
+      };
+
+      trBtn.disabled = true;
+      trBtn.textContent = '测试中…';
+      paint();
+
+      let okCount = 0;
+      for (let i = 0; i < order.length; i++) {
+        const ln = lines[i];
+        ln.text = '测试中…';
+        paint();
+        let r;
+        try {
+          r = await OmniTranslator.testEngine(ln.engine, sample, creds);
+        } catch (e) {
+          r = { ok: false, text: '', error: '异常: ' + ((e && e.message) || e), ms: 0 };
+        }
+        const secs = ((r.ms || 0) / 1000).toFixed(1) + 's';
+        if (r.ok && /[\u4e00-\u9fff]/.test(r.text)) {
+          ln.state = 'ok';
+          ln.text = '成功 · ' + secs + ' · ' + r.text.slice(0, 18);
+          okCount++;
+        } else if (r.ok) {
+          ln.state = 'fail';
+          ln.text = '返回非中文 · ' + secs + ' · ' + r.text.slice(0, 18);
+        } else if (/未配置/.test(String(r.error || ''))) {
+          ln.state = 'skip';
+          ln.text = '跳过 · ' + String(r.error).slice(0, 40);
+        } else {
+          ln.state = 'fail';
+          ln.text = '失败 · ' + secs + ' · ' + String(r.error || '未知错误').slice(0, 40);
+        }
+        paint();
       }
-      btn.textContent = '测试翻译';
+
+      trBtn.disabled = false;
+      trBtn.textContent = okCount ? '测试完成 ✓' : '测试翻译';
+      setTimeout(() => { trBtn.textContent = '测试翻译'; }, 1800);
     });
     // Esc 关闭（只在面板打开时生效）
     document.addEventListener('keydown', (e) => {
@@ -941,11 +1272,12 @@ const OmniConfig = (function () {
       const enabled = ENGINES.filter((e) => shadow.querySelector('[data-engine="' + e + '"]').checked);
       const g = { token };
       const t = {
-        engines: enabled.length ? enabled : ['google'],
+        engines: enabled.length ? enabled : ['transmart', 'edge', 'google'],
+        enginesVersion: TRANSLATE_SCHEMA_VERSION,
         baidu: { appid: shadow.querySelector('#cfg-baidu-appid').value.trim(), secret: shadow.querySelector('#cfg-baidu-secret').value.trim() },
         tencent: { secretId: shadow.querySelector('#cfg-tencent-id').value.trim(), secretKey: shadow.querySelector('#cfg-tencent-key').value.trim() },
-        timeouts: { baidu: 8000, tencent: 8000, google: 8000 },
-        retries: { baidu: 1, tencent: 1, google: 1 }
+        timeouts: { baidu: 8000, tencent: 8000, transmart: 8000, edge: 10000, google: 8000 },
+        retries: { baidu: 1, tencent: 1, transmart: 1, edge: 1, google: 1 }
       };
       set(GH_KEY, g);
       set(TR_KEY, t);
@@ -6305,6 +6637,20 @@ const CONFIG = {
 (function () {
   'use strict';
   if (location.hostname !== 'store.epicgames.com') return;
+
+  // 仅在商品详情页运行：购买/结算/账号等页面以及 iframe 里不弹卡片
+  const isProductPage = () => {
+    const p = location.pathname || '';
+    const q = location.search || '';
+    if (/\/(purchase|checkout|order|account|browse|wishlist|news|sales-and-specials)(\/|$)/i.test(p)) return false;
+    if (/(?:^|[?&])(purchase|checkout|order)=/i.test(q)) return false;
+    return /\/(p|bundles)\/[^/?#]+/.test(p);
+  };
+  const removeHost = () => {
+    document.querySelectorAll('#epic-game-extractor-host').forEach((el) => el.remove());
+  };
+  if (window.top !== window.self) return;            // 购买流程常在 iframe 中渲染
+  if (!isProductPage()) { removeHost(); return; }    // 购买/结算页直接不注入
   console.log('[OmniExtractor] Running Epic Game Extractor...');
 
 
@@ -6316,6 +6662,12 @@ const CONFIG = {
     STORAGE_THEME_KEY: 'epic_game_extractor_theme',
     DEBOUNCE_DELAY: 400,
     GRAPHQL_URL: 'https://store-site-backend-static.ak.epicgames.com/graphql',
+    // Epic 的 GraphQL 端点迁移过多次，按顺序尝试
+    GRAPHQL_ENDPOINTS: [
+      'https://store-site-backend-static-ak.epicgames.com/graphql',
+      'https://store-site-backend-static.ak.epicgames.com/graphql',
+      'https://store-site-backend-prod.ak.epicgames.com/graphql'
+    ],
     MAX_DLC_ITEMS: 10,
     MAX_SCREENSHOTS: 12,
     GRAPHQL_TIMEOUT: 8000
@@ -6583,47 +6935,274 @@ const CONFIG = {
       } catch { return 'en-US'; }
     },
 
-    async _fetchGraphQL(slug, locale) {
+    /* ========== Source 3: 页面内嵌数据 + Epic GraphQL ========== */
+    // Epic 商店是 Next.js：页面自带 __NEXT_DATA__（props.pageProps.offer），
+    // 里面就有价格 / 折扣规则 / 优惠截止时间 / 发行日期 —— 无需网络，最稳。
+    _findOfferObject(node, depth) {
+      if (!node || typeof node !== 'object' || depth < 0) return null;
+      if (Array.isArray(node)) {
+        for (const it of node) {
+          const f = this._findOfferObject(it, depth - 1);
+          if (f) return f;
+        }
+        return null;
+      }
+      if (node.title && node.price && (node.price.totalPrice || node.price.lineOffers)) return node;
+      for (const k of Object.keys(node)) {
+        const f = this._findOfferObject(node[k], depth - 1);
+        if (f) return f;
+      }
+      return null;
+    },
+
+    _extractNextData() {
+      try {
+        let nd = (typeof window !== 'undefined' && window.__NEXT_DATA__) ? window.__NEXT_DATA__ : null;
+        if (!nd) {
+          const el = document.getElementById('__NEXT_DATA__');
+          if (el && el.textContent) nd = JSON.parse(el.textContent);
+        }
+        if (!nd) return null;
+        const pp = (nd.props && nd.props.pageProps) ? nd.props.pageProps : nd;
+        const direct = pp.offer || (pp.product && pp.product.offer) || pp.catalogOffer || null;
+        if (direct && (direct.price || direct.title)) return direct;
+        return this._findOfferObject(pp, 6);
+      } catch (e) {
+        console.warn('[EpicExtractor] 读取 __NEXT_DATA__ 失败:', e && e.message);
+        return null;
+      }
+    },
+
+    _countryFromLocale(locale) {
+      const m = String(locale || '').match(/^[a-z]{2}(?:-([A-Z]{2}))?$/);
+      const region = m && m[1] ? m[1] : '';
+      const map = { CN: 'CN', TW: 'TW', HK: 'HK', JP: 'JP', KR: 'KR', US: 'US', GB: 'GB', DE: 'DE', FR: 'FR', RU: 'RU', BR: 'BR' };
+      return map[region] || 'US';
+    },
+
+    _fmtDate(v) {
+      const dt = (v instanceof Date) ? v : new Date(v);
+      if (!dt || isNaN(dt.getTime())) return '';
+      const p = (n) => String(n).padStart(2, '0');
+      return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate());
+    },
+
+    _fmtDateTime(v) {
+      const dt = (v instanceof Date) ? v : new Date(v);
+      if (!dt || isNaN(dt.getTime())) return '';
+      const p = (n) => String(n).padStart(2, '0');
+      return this._fmtDate(dt) + ' ' + p(dt.getHours()) + ':' + p(dt.getMinutes());
+    },
+
+    _gqlPost(url, query, variables) {
+      return new Promise((resolve) => {
+        if (typeof GM_xmlhttpRequest !== 'function') return resolve(null);
+        let done = false;
+        const finish = (v) => { if (!done) { done = true; resolve(v); } };
+        try {
+          GM_xmlhttpRequest({
+            method: 'POST',
+            url: url,
+            headers: { 'Content-Type': 'application/json' },
+            data: JSON.stringify({ query: query, variables: variables || {} }),
+            timeout: CONFIG.GRAPHQL_TIMEOUT,
+            onload: (resp) => {
+              try {
+                const j = JSON.parse(resp.responseText);
+                finish(j && j.data ? j.data : null);
+              } catch { finish(null); }
+            },
+            onerror: () => finish(null),
+            ontimeout: () => finish(null)
+          });
+        } catch (e) { finish(null); }
+        setTimeout(() => finish(null), CONFIG.GRAPHQL_TIMEOUT + 1500);
+      });
+    },
+
+    _offerFields(country) {
+      return `title id namespace description longDescription
+        seller { name }
+        developerDisplayName publisherDisplayName
+        releaseDate effectiveDate creationDate pcReleaseDate
+        categories { path }
+        tags { name }
+        catalogNs { mappings { pageSlug pageType } }
+        price(country: "${country}") {
+          totalPrice {
+            discountPrice originalPrice voucherDiscount currencyCode
+            currencyInfo { code symbol }
+            fmtPrice { originalPrice discountPrice intermediatePrice }
+          }
+          lineOffers { appliedRules { endDate startDate ruleType discountSetting { discountType discountPercentage } } }
+        }
+        keyImages { type url width height }`;
+    },
+
+    // GraphQL 兜底：端点已多次迁移，按顺序试；优先 searchStore（按 pageSlug 精确匹配），
+    // 再退到旧的 catalogOffer(namespace:"fn")。
+    async _fetchOffer(slug, locale) {
       if (!slug) return null;
-      const query = `query ProductDetail {
+      const country = this._countryFromLocale(locale);
+      const searchQuery = `query searchStore($keywords: String!, $locale: String!) {
         Catalog {
-          catalogOffer(namespace: "fn", id: "${slug}") {
-            title
-            description
-            longDescription
-            seller { name }
-            publisherDisplayName
-            developerDisplayName
-            effectiveDate
-            creationDate
-            categories { path }
-            tags { name }
-            price(country: "CN") {
-              totalPrice { discountPrice originalPrice fmtPrice currencyInfo { code symbol } }
-              lineOffers { appliedRules { discountSetting { discountPercentage } } }
-            }
-            keyImages { type url width height }
+          searchStore(keywords: $keywords, country: "${country}", locale: $locale, count: 10, category: "games") {
+            elements { ${this._offerFields(country)} }
           }
         }
       }`;
-      return new Promise((resolve) => {
-        if (typeof GM_xmlhttpRequest !== 'function') return resolve(null);
-        GM_xmlhttpRequest({
-          method: 'POST',
-          url: CONFIG.GRAPHQL_URL,
-          headers: { 'Content-Type': 'application/json' },
-          data: JSON.stringify({ query }),
-          timeout: CONFIG.GRAPHQL_TIMEOUT,
-          onload: (resp) => {
-            try {
-              const j = JSON.parse(resp.responseText);
-              resolve(j?.data?.Catalog?.catalogOffer || null);
-            } catch { resolve(null); }
-          },
-          onerror: () => resolve(null),
-          ontimeout: () => resolve(null)
-        });
+      const legacyQuery = `query ProductDetail {
+        Catalog { catalogOffer(namespace: "fn", id: "${slug}") { ${this._offerFields(country)} } }
+      }`;
+      for (const url of CONFIG.GRAPHQL_ENDPOINTS) {
+        const data = await this._gqlPost(url, searchQuery, { keywords: slug, locale: locale });
+        const els = data && data.Catalog && data.Catalog.searchStore && data.Catalog.searchStore.elements;
+        if (els && els.length) {
+          const hit = els.find((e) => e.catalogNs && (e.catalogNs.mappings || []).some((m) => m && m.pageSlug === slug))
+            || els.find((e) => e.urlSlug === slug || e.productSlug === slug)
+            || els[0];
+          if (hit && (hit.price || hit.title)) {
+            console.info('[EpicExtractor] GraphQL 命中:', url);
+            return hit;
+          }
+        }
+        const legacy = await this._gqlPost(url, legacyQuery, {});
+        const offer = legacy && legacy.Catalog && legacy.Catalog.catalogOffer;
+        if (offer && (offer.price || offer.title)) {
+          console.info('[EpicExtractor] GraphQL(catalogOffer) 命中:', url);
+          return offer;
+        }
+      }
+      return null;
+    },
+
+    // 把 offer（__NEXT_DATA__ 或 GraphQL）里的价格 / 折扣 / 优惠截止 / 发行日期等落到 d 上
+    _applyOffer(d, offer) {
+      if (!offer) return;
+      const tp = (offer.price && offer.price.totalPrice) || null;
+      const fmt = (tp && tp.fmtPrice) || {};
+      const cur = (tp && ((tp.currencyInfo && tp.currencyInfo.symbol) || tp.currencyCode)) || '';
+      const rules = [];
+      ((offer.price && offer.price.lineOffers) || []).forEach((lo) => {
+        (lo && lo.appliedRules || []).forEach((r) => { if (r) rules.push(r); });
       });
+      const pcts = rules
+        .map((r) => (r.discountSetting && typeof r.discountSetting.discountPercentage === 'number') ? r.discountSetting.discountPercentage : null)
+        .filter((n) => n !== null && n > 0)
+        .sort((a, b) => b - a);
+      const ends = rules
+        .map((r) => r.endDate ? new Date(r.endDate) : null)
+        .filter((dt) => dt && !isNaN(dt.getTime()))
+        .sort((a, b) => b - a);
+
+      if (tp) {
+        const disc = Number(tp.discountPrice);
+        const orig = Number(tp.originalPrice);
+        if (isFinite(disc)) {
+          if (disc === 0) { d.priceDisplay = '免费'; d.isFree = true; }
+          else {
+            d.priceDisplay = fmt.discountPrice || ((cur ? cur + ' ' : '') + (disc / 100).toFixed(2));
+            d.isFree = false;
+          }
+        }
+        if (isFinite(orig) && orig > 0) {
+          d.originalPrice = fmt.originalPrice || ((cur ? cur + ' ' : '') + (orig / 100).toFixed(2));
+        }
+        if (pcts.length) {
+          d.discount = '-' + Math.round(pcts[0]) + '%';
+          d.onSale = true;
+        } else if (isFinite(orig) && isFinite(disc) && orig > disc) {
+          d.discount = '-' + Math.round((1 - disc / orig) * 100) + '%';
+          d.onSale = true;
+        }
+        if (d.isFree && d.onSale) d.promoType = '限免';
+      }
+      if (ends.length) {
+        d.discountEndRaw = ends[0].toISOString();
+        d.discountEndDate = this._fmtDateTime(ends[0]);
+      }
+
+      const rel = offer.releaseDate || offer.pcReleaseDate || offer.effectiveDate || '';
+      if (rel) {
+        const f = this._fmtDate(rel);
+        if (f) d.releaseDate = f;
+      }
+
+      const dev = offer.developerDisplayName || (offer.seller && offer.seller.name) || '';
+      const pub = offer.publisherDisplayName || (offer.seller && offer.seller.name) || '';
+      if (dev) d.developer = dev;
+      if (pub) d.publisher = pub;
+      if (offer.title && (!d.name || d.name === '\u672a\u8bc6\u522b\u6e38\u620f')) d.name = Utils.clean(offer.title);
+
+      // longDescription 是完整简介（HTML），DOM 段落常被截断，取更长的
+      const long = Utils.clean(Utils.decodeEntities(String(offer.longDescription || offer.description || '')
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<\/(p|div|li|h[1-6])>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')));
+      if (long && long.length > (d.description || '').length) d.description = long;
+
+      const cats = (offer.categories || [])
+        .map((c) => String((c && c.path) || '').split('/').filter(Boolean).pop() || '')
+        .filter((p) => p && !/^(games|apps|game|software|store|dlc|add-ons?)$/i.test(p));
+      const tagNames = (offer.tags || []).map((t) => (t && t.name) || '').filter(Boolean);
+      const merged = [...(d.genres || []), ...cats.map(translateGenre), ...tagNames.map(translateGenre)]
+        .map((g) => Utils.clean(g))
+        .filter((g) => g && g.length <= 24);
+      d.genres = [...new Set(merged)].slice(0, 8);
+
+      const images = offer.keyImages || [];
+      const pick = (types) => {
+        for (const t of types) {
+          const hit = images.find((i) => i && i.type === t && i.url);
+          if (hit) return hit.url;
+        }
+        return '';
+      };
+      const icon = pick(['DieselGameBoxTall', 'OfferImageTall', 'Thumbnail', 'DieselStoreFrontWide', 'VaultClosed']);
+      if (icon) d.iconUrl = icon;
+      const shots = images.filter((i) => i && i.type === 'Screenshot' && i.url).map((i) => i.url);
+      if (shots.length) d.screenshots = [...new Set(shots)].slice(0, CONFIG.MAX_SCREENSHOTS);
+    },
+
+    // DOM 兜底：优惠截止 / 折扣 / 原价 / 发行日期（不依赖 emotion 哈希类名）
+    _domLabelValue(labels) {
+      const els = document.querySelectorAll('span, div, p, dt, dd, td, li, h3, h4');
+      for (const el of els) {
+        const t = Utils.clean(el.textContent);
+        if (!t || t.length > 14) continue;
+        if (!labels.some((l) => t === l || t.toLowerCase() === l.toLowerCase())) continue;
+        const parent = el.parentElement;
+        if (!parent) continue;
+        let val = Utils.clean(parent.textContent).replace(t, '').trim();
+        if (!val && el.nextElementSibling) val = Utils.clean(el.nextElementSibling.textContent);
+        if (val && val.length <= 40) return val;
+      }
+      return '';
+    },
+
+    _scanDomPromo() {
+      const out = {};
+      const text = (document.body && document.body.innerText) || '';
+      if (!text) return out;
+      const zh = text.match(/(?:限免|限时免费|免费领取|免费|特惠|促销|优惠)[^\n]{0,24}?(?:至|截止(?:至|到)?|结束于|到)\s*(\d{1,2}\s*月\s*\d{1,2}\s*日(?:\s*\d{1,2}:\d{2})?|\d{4}\s*[年\/\-]\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*日?)/);
+      if (zh) out.discountEndDate = zh[1].replace(/\s+/g, '');
+      if (!out.discountEndDate) {
+        const en = text.match(/(?:free|discount|sale|offer)[^\n]{0,40}?(?:until|through|ends?(?:\s+on)?)\s+([A-Z][a-z]{2,8}\s+\d{1,2}(?:,\s*\d{4})?(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM))?)/i);
+        if (en) out.discountEndDate = en[1].replace(/\s+/g, ' ').trim();
+      }
+      const pct = text.match(/-\s*(\d{1,3})\s*%/);
+      if (pct) out.discount = '-' + pct[1] + '%';
+      const strike = document.querySelectorAll('s, del, [style*="line-through"], [class*="strike"], [class*="Strike"]');
+      for (const el of strike) {
+        const t = Utils.clean(el.textContent);
+        if (t && t.length <= 20 && /[¥$€£₽\d]/.test(t)) { out.originalPrice = t; break; }
+      }
+      return out;
+    },
+
+    async _fetchGraphQL(slug, locale) {
+      // 兼容旧调用点：统一走 _fetchOffer
+      return this._fetchOffer(slug, locale);
     },
 
     /* ========== Public getters ========== */
@@ -6648,6 +7227,8 @@ const CONFIG = {
     getProductSlug() { return this._d?.productSlug || ''; },
     getIsFree() { return this._d?.isFree || false; },
     getOnSale() { return this._d?.onSale || false; },
+    getDiscountEndDate() { return this._d?.discountEndDate || ''; },
+    getPromoType() { return this._d?.promoType || ''; },
 
     /* ========== Main entry ========== */
     async run() {
@@ -6661,6 +7242,18 @@ const CONFIG = {
       const d = {};
       const slug = this._extractProductSlug();
       d.productSlug = slug;
+      const locale = this._extractLocale();
+      d.locale = locale;
+
+      // 价格 / 折扣 / 优惠截止 / 发行日期：页面内嵌 __NEXT_DATA__ 优先，GraphQL 兜底
+      let offer = null;
+      try {
+        offer = this._extractNextData() || await this._fetchOffer(slug, locale);
+      } catch (e) {
+        console.warn('[EpicExtractor] offer 获取失败:', e && e.message);
+      }
+      this._offer = offer;
+      if (!offer) console.warn('[EpicExtractor] 未取得 offer，价格/折扣/优惠截止可能缺失');
 
       // Name: DOM H1 > JSON-LD > og:title
       d.name = domData.name
@@ -6863,8 +7456,26 @@ const CONFIG = {
       d.iconUrl = jsonLd?.image || ogImage || d.screenshots[0] || '';
 
       // Page URL
-      const locale = this._extractLocale();
       d.pageUrl = `https://store.epicgames.com/${locale}/p/${slug}`;
+
+      // 优惠 / 发行日期 DOM 兜底（不依赖 emotion 哈希类名）
+      const promo = this._scanDomPromo();
+      if (!d.discountEndDate && promo.discountEndDate) d.discountEndDate = promo.discountEndDate;
+      if (!d.onSale && promo.discount) { d.discount = promo.discount; d.onSale = true; }
+      if (!d.originalPrice && promo.originalPrice) d.originalPrice = promo.originalPrice;
+      if (!d.releaseDate) {
+        const rawDate = this._domLabelValue(['\u53d1\u884c\u65e5\u671f', '\u53d1\u5e03\u65e5\u671f', 'Release Date', '\u30ea\u30ea\u30fc\u30b9\u65e5']);
+        if (rawDate) d.releaseDate = rawDate;
+      }
+
+      // offer 数据优先级最高（价格/折扣/优惠截止/发行日期/简介/类型/图标）
+      this._applyOffer(d, offer);
+      if (d.description && d.description.length > 200) {
+        d.description = d.description.slice(0, 197) + '...';
+      }
+      if (!d.releaseDate) d.releaseDate = '';
+      if (!d.discountEndDate) d.discountEndDate = '';
+      if (d.isFree && !d.onSale && !d.promoType) d.promoType = '\u514d\u8d39';
 
       this._d = d;
       return d;
@@ -6878,6 +7489,8 @@ const CONFIG = {
         d.publisher !== d.developer ? `\u53d1\u884c\u5546\uff1a${d.publisher}` : '',
         `\u7c7b\u522b\uff1a${d.genres.length > 0 ? d.genres.join('\u3001') : '\u672a\u5c55\u793a'}`,
         `\u4ef7\u683c\uff1a${d.priceDisplay}${d.originalPrice ? ` (\u539f\u4ef7 ${d.originalPrice}${d.discount ? ` ${d.discount}` : ''})` : ''}`,
+        d.discount ? `\u6298\u6263\uff1a${d.discount}` : '',
+        d.discountEndDate ? `\u4f18\u60e0\u622a\u6b62\uff1a${d.discountEndDate}` : '',
         `\u5e73\u53f0\uff1a${d.platform}`,
         d.ageRating ? `\u5e74\u9f84\u5206\u7ea7\uff1a${d.ageRating}${d.ageRatingDesc ? ` (${d.ageRatingDesc})` : ''}` : '',
         d.releaseDate ? `\u53d1\u5e03\u65e5\u671f\uff1a${d.releaseDate}` : '',
@@ -6980,6 +7593,15 @@ const CONFIG = {
                 </button>
               </div>
 
+              ${data.discountEndDate ? `
+              <div class="metric">
+                <label>\u4f18\u60e0\u622a\u6b62</label>
+                <span class="content-span">${Utils.escapeHtml(data.discountEndDate)}</span>
+                <button class="apple-action-btn promo-copy-btn" type="button" title="\u590d\u5236\u4f18\u60e0\u622a\u6b62\u65f6\u95f4">
+                  ${Utils.getIcon('copy', 'svg-copy')}${Utils.getIcon('check', 'svg-check')}
+                </button>
+              </div>` : ''}
+
               <div class="metric">
                 <label>\u5e73\u53f0</label>
                 <span class="content-span">${Utils.escapeHtml(data.platform)}</span>
@@ -7006,7 +7628,7 @@ const CONFIG = {
 
               <div class="metric">
                 <label>\u53d1\u5e03\u65e5\u671f</label>
-                <span class="content-span">${Utils.escapeHtml(data.releaseDate)}</span>
+                <span class="content-span">${Utils.escapeHtml(data.releaseDate || '\u2014')}</span>
                 <button class="apple-action-btn date-copy-btn" type="button" title="\u590d\u5236\u53d1\u5e03\u65e5\u671f">
                   ${Utils.getIcon('copy', 'svg-copy')}${Utils.getIcon('check', 'svg-check')}
                 </button>
@@ -7093,8 +7715,10 @@ const CONFIG = {
         accent2: '#8E7CFF',
         kpis: [
           { label: '价格', value: data.isFree ? '免费' : (data.priceDisplay || '—'), sub: data.onSale && data.originalPrice ? '原价 ' + data.originalPrice : '', tone: 'accent' },
-          { label: '折扣', value: data.onSale ? (data.discount || '促销中') : '—' },
-          { label: '成就', value: data.achievementCount != null ? String(data.achievementCount) : '—' },
+          { label: '折扣', value: data.onSale ? (data.discount || '促销中') : (data.isFree ? (data.promoType || '免费') : '—') },
+          data.discountEndDate
+            ? { label: '优惠截止', value: data.discountEndDate }
+            : { label: '成就', value: data.achievementCount ? String(data.achievementCount) : '—' },
           { label: '发行', value: data.releaseDate || '—' }
         ],
         blocks: blocks,
@@ -7155,7 +7779,7 @@ const CONFIG = {
 
       const priceCopyBtn = shadow.querySelector('.price-copy-btn');
       if (priceCopyBtn) {
-        const priceText = data.onSale ? `${data.priceDisplay} (\u539f\u4ef7 ${data.originalPrice}${data.discount ? ` ${data.discount}` : ''})` : data.priceDisplay;
+        const priceText = (data.onSale ? `${data.priceDisplay} (\u539f\u4ef7 ${data.originalPrice}${data.discount ? ` ${data.discount}` : ''})` : data.priceDisplay) + (data.discountEndDate ? `\n\u4f18\u60e0\u622a\u6b62\uff1a${data.discountEndDate}` : '');
         priceCopyBtn.addEventListener('click', () => handleCopy(priceCopyBtn, priceText));
       }
 
@@ -7170,6 +7794,9 @@ const CONFIG = {
 
       const dateCopyBtn = shadow.querySelector('.date-copy-btn');
       if (dateCopyBtn) dateCopyBtn.addEventListener('click', () => handleCopy(dateCopyBtn, data.releaseDate));
+
+      const promoCopyBtn = shadow.querySelector('.promo-copy-btn');
+      if (promoCopyBtn) promoCopyBtn.addEventListener('click', () => handleCopy(promoCopyBtn, data.discountEndDate));
 
       const ratingCopyBtn = shadow.querySelector('.rating-copy-btn');
       if (ratingCopyBtn) {
@@ -7237,9 +7864,11 @@ const CONFIG = {
       return host.shadowRoot || host.attachShadow({ mode: 'open' });
     },
     async execute(delay = 0) {
+      if (!isProductPage()) { removeHost(); STATE.lastDataHash = null; return; }
       if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
       STATE.renderTimer = setTimeout(async () => {
         try {
+          if (!isProductPage()) { removeHost(); STATE.lastDataHash = null; return; }
           console.log('[EpicExtractor] Starting extraction...');
           let rawData;
           try {
@@ -7309,6 +7938,8 @@ const CONFIG = {
         if (location.href !== STATE.currentUrl) {
           STATE.currentUrl = location.href;
           STATE.lastDataHash = null;
+          // SPA 跳到购买/结算页时，直接撤掉面板
+          if (!isProductPage()) { removeHost(); return; }
           CoreBridge.execute(CONFIG.DEBOUNCE_DELAY);
         }
       });
@@ -9137,189 +9768,383 @@ const OmniLink = (function () {
     };
   }
 
-  const hostEl = document.createElement('div');
-  hostEl.id = 'universal-card-host';
-  const shadow = hostEl.attachShadow({ mode: 'open' });
-  shadow.innerHTML = `
-    <style>
-      ${OmniDesign.css({ accent: '#0A84FF', accent2: '#64D2FF', accentDark: '#0A84FF', accentDark2: '#64D2FF' })}
-      :host { all: initial; }
-      * { box-sizing: border-box; }
-      .fab {
-        position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-        width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-        z-index: 2147483646; color: #fff; font-size: 17px; line-height: 1; font-weight: 700;
-        background: linear-gradient(180deg, #0A84FF, #64D2FF);
-        box-shadow: 0 12px 26px -10px rgba(0, 122, 255, .62), inset 0 1px 0 rgba(255,255,255,.4);
-        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-        transition: transform .16s ease;
-      }
-      .fab:active { transform: scale(.94); }
-      .mask {
-        position: fixed; inset: 0; z-index: 2147483647; background: rgba(8,10,14,.66);
-        display: none; align-items: center; justify-content: center; padding: 10px;
-        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-      }
-      .mask.on { display: flex; }
-      .box {
-        background: linear-gradient(180deg, #FFFFFF 0%, #F6F6FA 100%);
-        border: 1px solid var(--line-strong, rgba(0,0,0,.12));
-        border-radius: 20px; padding: 12px;
-        width: min(92vw, 400px); max-width: 92vw; max-height: 92vh;
-        overflow: auto; text-align: left;
-        box-shadow: 0 40px 80px -28px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.28);
-      }
-      .uni-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 2px 2px 10px; margin-bottom: 10px;
-        border-bottom: 1px solid var(--line, rgba(0,0,0,.07));
-        font-size: 13px; font-weight: 650; letter-spacing: -.01em; color: var(--ink, #1D1D1F);
-      }
-      .uni-x {
-        width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer;
-        border: 0; border-radius: 8px; background: var(--field, rgba(120,120,128,.10));
-        color: var(--ink-sub, #6E6E73); font-size: 15px; line-height: 1;
-      }
-      .holder { width: 100%; }
-      .holder canvas, .holder img { display: block; width: 100% !important; height: auto !important; margin: 0 auto; border-radius: 10px; }
-      .textbar, .row { width: 100%; }
-      .textbar { margin-top: 12px; }
-      .custom-text {
-        display: block; width: 100%; min-height: 54px; max-height: 120px; padding: 9px 11px;
-        text-align: left;
-        border: 1px solid #e3e5ea; border-radius: 10px; resize: vertical;
-        background: #f6f7f9; color: #1d1d1f; outline: none;
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-        font-size: 12.5px; line-height: 1.55;
-        -webkit-user-select: text !important; user-select: text !important;
-        -webkit-touch-callout: default;
-      }
-      .custom-text:focus { border-color: #007AFF; background: #fff; box-shadow: 0 0 0 3px rgba(0,122,255,.12); }
-      .custom-text::placeholder { color: #a1a1a6; }
-      @media (max-width: 480px) { .custom-text { font-size: 16px; } }
-      .row {
-        display: flex; gap: 8px; justify-content: center; margin-top: 6px; flex-wrap: wrap;
-        position: sticky; bottom: 0; z-index: 2;
-        padding: 8px 0 2px; background: #fff; border-top: 1px solid #f0f1f4;
-      }
-      .row button {
-        height: 34px; padding: 0 14px; border-radius: 10px; cursor: pointer;
-        border: 1px solid #e3e5ea; background: #f6f7f9; color: #1d1d1f;
-        font-size: 12.5px; font-weight: 600;
-      }
-      .row button.primary { background: #007AFF; border-color: #007AFF; color: #fff; }
-      .hint { margin-top: 8px; font-size: 10.5px; color: #8d939c; text-align: center; }
-      .loading { padding: 46px 26px; color: #6e6e73; font-size: 13px; text-align: center; }
-    </style>
-    <button class="fab" type="button" title="生成本页分享卡">▤</button>
-    <div class="mask">
-      <div class="box">
-        <div class="uni-head"><span>网页卡片</span><button class="uni-x" type="button" title="关闭">×</button></div>
-        <div class="metrics omni-attrs" style="padding:2px 2px 10px;gap:10px;text-align:left;"></div>
-        <div class="holder"><div class="loading">正在提取并翻译本页信息…</div></div>
-        <div class="hint">信息来自本页 OG / JSON-LD / 正文，缺失时留空</div>
-        <div class="row">
-          <button class="primary" type="button" data-act="copy">复制图片</button>
-          <button type="button" data-act="save">导出</button>
-          <button type="button" data-act="text">复制文本</button>
-        </div>
-      </div>
-    </div>`;
-
-  const fab = shadow.querySelector('.fab');
-  const mask = shadow.querySelector('.mask');
-  const holder = shadow.querySelector('.holder');
-
-  let lastCanvas = null;
-  let lastModel = null;
-  let busy = false;
-  let renderSeq = 0;
-  let extractCache = null;
-
-  const close = () => mask.classList.remove('on');
-
-  const renderCard = async () => {
-    if (busy) return;
-    busy = true;
-    const seq = ++renderSeq;
-    holder.innerHTML = '<div class="loading">正在提取并翻译本页信息…</div>';
-    try {
-      // 同一页面只抽取一次（URL 变化后失效）
-      if (!extractCache || extractCache.href !== location.href) {
-        extractCache = { href: location.href, data: extract() };
-      }
-      const data = extractCache.data;
-
-      // 翻译：标题 / 摘要 / 正文摘录 / 类型（中文占比高的文本会自动跳过）
-      // 最多等 4 秒，超时先出原文卡，译文会在缓存里继续沉淀，下次打开即用
-      const tr = (t) => (t ? OmniTranslator.auto(t) : Promise.resolve(t));
-      // 名称与网址保持原文，其余翻译
-      const trTask = Promise.all([Promise.resolve(data.title), tr(data.desc), tr(data.excerpt), tr(data.type)]);
-      const trCap = new Promise((r) => setTimeout(() => r(null), 4000));
-      const iconTask = (extractCache.icon !== undefined) ? Promise.resolve(extractCache.icon) : pickIcon(data.image);
-      const [trRes, icon] = await Promise.all([Promise.race([trTask, trCap]), iconTask]);
-      extractCache.icon = icon;
-      const [tTitle, tDesc, tExcerpt, tType] = trRes || [data.title, data.desc, data.excerpt, data.type];
-
-      const shown = Object.assign({}, data, {
-        title: tTitle || data.title,
-        desc: tDesc,
-        excerpt: tExcerpt,
-        type: tType || data.type,
-        image: icon
-      });
-      lastModel = buildModel(shown);
-      const canvas = await OmniCard.render(lastModel);
-      if (seq !== renderSeq) return;   // 期间又触发了新渲染，丢弃这次结果
-      lastCanvas = canvas;
-      holder.innerHTML = '';
-      canvas.style.width = '100%';
-      canvas.style.height = 'auto';
-      canvas.style.borderRadius = '10px';
-      holder.appendChild(canvas);
-    } catch (e) {
-      holder.innerHTML = '<div class="loading">生成失败：' + esc(e && e.message || e) + '</div>';
-    } finally {
-      busy = false;
+  // ══════════════════════════════════════════════
+  // 与各平台面板同一套工具：转义 / 复制 / 图标
+  // ══════════════════════════════════════════════
+  const Utils = {
+    escapeHtml: (val) => esc(val),
+    copy: async (text) => {
+      if (typeof GM_setClipboard === 'function') { GM_setClipboard(text, 'text'); return; }
+      await navigator.clipboard.writeText(text);
+    },
+    icons: {
+      copy: '<path d="M9 9h10v10H9z"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+      close: '<path d="m6 6 12 12M18 6 6 18"/>',
+      refresh: '<path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'
+    },
+    getIcon(name, extraClass = '') {
+      return `<svg class="svg-icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${this.icons[name]}</svg>`;
     }
   };
 
-  fab.addEventListener('click', () => {
-    mask.classList.add('on');
-    renderCard();
-  });
-  mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
-  const uniX = shadow.querySelector('.uni-x');
-  if (uniX) uniX.addEventListener('click', close);
-  shadow.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  const CONFIG = {
+    HOST_ID: 'universal-card-host',
+    STORAGE_THEME_KEY: 'universal_card_extractor_theme'
+  };
+  const STATE = { isDarkMode: null, renderTimer: null };
+  const DASH = '\u2014';
+  // 启动器 / 眉标共用的网页图标（与各平台面板同为 24 视框线性图标）
+  const GLOBE_ICON = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>';
 
+  let lastData = null;
+  let extractCache = null;
+  let busy = false;
+  let renderSeq = 0;
 
-  shadow.querySelectorAll('.row button').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const act = btn.getAttribute('data-act');
-      if (act === 'close') return close();
-      if (act === 'copy' && lastCanvas) {
-        const res = await OmniCard.copy(lastCanvas);
-        btn.textContent = OmniCard.label(res);
-        setTimeout(() => { btn.textContent = '复制图片'; }, 1800);
-      } else if (act === 'save' && lastCanvas) {
-        await OmniCard.save(lastCanvas, (host + '_card.png').replace(/[^\w.-]/g, '_'));
-        btn.textContent = '已导出';
-        setTimeout(() => { btn.textContent = '导出'; }, 1800);
-      } else if (act === 'text' && lastModel) {
-        const custom = (typeof OmniMemo !== 'undefined' ? OmniMemo.get() : '');
-        const txt = [lastModel.title, lastModel.subtitle, custom, lastModel.qr].filter(Boolean).join('\n');
-        try { await navigator.clipboard.writeText(txt); btn.textContent = '已复制'; }
-        catch (e) { btn.textContent = '复制失败'; }
-        setTimeout(() => { btn.textContent = '复制文本'; }, 1800);
+  // ══════════════════════════════════════════════
+  // Module: 文本导出（与各平台 toOutputText 同构）
+  // ══════════════════════════════════════════════
+  const toOutputText = (d) => {
+    const parts = [];
+    parts.push('标题：' + (d.title || DASH));
+    if (d.site && d.site !== d.host) parts.push('站点：' + d.site);
+    parts.push('域名：' + d.host);
+    if (d.type) parts.push('类型：' + d.type);
+    if (d.lang) parts.push('语言：' + langLabel(d.lang));
+    if (d.author) parts.push('作者：' + d.author);
+    if (d.published) parts.push('发布日期：' + d.published);
+    if (d.updated) parts.push('最近更新：' + d.updated);
+    parts.push('阅读时长：' + d.readingMin + ' 分钟（约 ' + d.wordCount + ' 字）');
+    parts.push('页面元素：图片 ' + d.imgCount + ' 张 / 链接 ' + d.linkCount + ' 个');
+    if (d.desc) parts.push('摘要：' + d.desc);
+    if (d.excerpt) parts.push('正文摘录：' + d.excerpt);
+    parts.push('链接：' + d.canonical);
+    return parts.join('\n\n');
+  };
+
+  // ══════════════════════════════════════════════
+  // Module: ThemeManager
+  // ══════════════════════════════════════════════
+  const ThemeManager = OmniTheme.create(CONFIG.STORAGE_THEME_KEY, STATE);
+
+  // ══════════════════════════════════════════════
+  // Module: View（DOM 结构与其它平台面板逐节点一致）
+  // ══════════════════════════════════════════════
+  const View = {
+    getStyles() {
+      return OmniDesign.css({
+        accent: '#0A84FF',
+        accent2: '#64D2FF',
+        accentDark: '#0A84FF',
+        accentDark2: '#64D2FF'
+      });
+    },
+
+    build(d) {
+      const data = d || {};
+      const loading = !d;
+      const lang = langLabel(data.lang);
+      const chips = [data.type, lang].filter(Boolean);
+      const title = data.title || document.title || host;
+      const site = data.site || host;
+      const initial = String(title || host || 'W').trim().slice(0, 1).toUpperCase();
+      const copyPair = `${Utils.getIcon('copy', 'svg-copy')}${Utils.getIcon('check', 'svg-check')}`;
+
+      const metric = (label, value, sub, cls, tip) => `
+              <div class="metric">
+                <label>${label}</label>
+                <span class="content-span">${Utils.escapeHtml(value || DASH)}</span>
+                ${sub ? `<span class="sub-span">${Utils.escapeHtml(sub)}</span>` : ''}
+                <button class="apple-action-btn ${cls}" type="button" title="${tip}" aria-label="${tip}">
+                  ${copyPair}
+                </button>
+              </div>`;
+
+      return `
+        <style>${this.getStyles()}</style>
+        <button class="launcher" type="button" title="生成本页分享卡" aria-label="生成本页分享卡"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLOBE_ICON}</svg></button>
+        <aside class="panel" hidden>
+          <div class="topbar">
+            <div class="eyebrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">${GLOBE_ICON}</svg> Web Page Metadata Extractor</div>
+            <div class="tools">
+              <button class="icon-button refresh" type="button" title="重新提取" aria-label="重新提取">${Utils.getIcon('refresh')}</button>
+              <button class="icon-button close" type="button" title="关闭" aria-label="关闭">${Utils.getIcon('close')}</button>
+            </div>
+          </div>
+          <div class="scroll">
+            <div class="identity">
+              ${data.image ? `<img class="app-icon" src="${Utils.escapeHtml(data.image)}">` : `<div class="app-icon" style="display:grid;place-items:center;background:linear-gradient(135deg,#0A84FF,#64D2FF);color:#fff;font-size:24px;font-weight:700;border-radius:13.5px;width:64px;height:64px;">${Utils.escapeHtml(initial)}</div>`}
+              <div style="position: relative; padding-right: 28px;">
+                <h1>${Utils.escapeHtml(title)}</h1>
+                <p class="developer">${Utils.escapeHtml(site)}</p>
+                <span class="id-chip">${Utils.escapeHtml(data.host || host)}</span>
+                ${chips.length ? `<div class="genre-chips">${chips.map((c) => `<span class="genre-chip">${Utils.escapeHtml(c)}</span>`).join('')}</div>` : ''}
+                <button class="apple-action-btn name-copy-btn" type="button" title="复制页面标题" aria-label="复制页面标题">
+                  ${copyPair}
+                </button>
+              </div>
+            </div>
+            <div class="metrics">
+              ${loading ? `
+              <div class="metric full-width desc-card" style="grid-template-columns:1fr;align-items:start;">
+                <label>正在提取</label>
+                <p class="desc-text">正在提取并翻译本页信息…</p>
+              </div>` : `
+              ${metric('阅读时长', data.readingMin + ' 分钟', '约 ' + data.wordCount + ' 字', 'reading-copy-btn', '复制阅读时长')}
+              ${metric('语言', lang, '', 'lang-copy-btn', '复制语言')}
+              ${metric('发布日期', data.published, '', 'published-copy-btn', '复制发布日期')}
+              ${metric('最近更新', data.updated, '', 'updated-copy-btn', '复制最近更新')}
+              ${metric('作者', data.author, '', 'author-copy-btn', '复制作者')}
+              ${metric('页面元素', '图片 ' + data.imgCount + ' 张', '链接 ' + data.linkCount + ' 个', 'elements-copy-btn', '复制页面元素')}
+
+              ${data.desc ? `
+              <div class="metric full-width desc-card" style="grid-template-columns:1fr;align-items:start;">
+                <label>页面摘要</label>
+                <p class="desc-text page-desc-text">${Utils.escapeHtml(data.desc)}</p>
+              </div>` : ''}
+
+              ${data.excerpt ? `
+              <div class="metric full-width desc-card" style="grid-template-columns:1fr;align-items:start;">
+                <label>正文摘录</label>
+                <p class="desc-text page-excerpt-text">${Utils.escapeHtml(data.excerpt)}</p>
+              </div>` : ''}
+
+              <div class="metric full-width" style="position: relative;">
+                <div style="min-width: 0;">
+                  <label>页面链接 (悬停手机扫码)</label>
+                  <span style="font-size:11px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${Utils.escapeHtml(data.canonical || location.href)}</span>
+                </div>
+                <div class="qr-popup">
+                  <div class="qr-canvas-holder"></div>
+                  <span class="qr-popup-tip">手机相机扫码</span>
+                </div>
+                <button class="mini-copy-btn" type="button" title="复制链接" aria-label="复制链接">
+                  ${copyPair}
+                </button>
+              </div>`}
+            </div>
+          </div>
+
+          <div class="footer">
+            <button class="copy-button" type="button">${Utils.getIcon('copy')}<span>复制信息</span></button>
+            <button class="sharecard-btn sharecard-copy-btn" type="button" title="复制分享图片到剪贴板" aria-label="复制分享图片到剪贴板">${Utils.getIcon('image')}<span>复制图片</span></button>
+            <button class="sharecard-btn sharecard-export-btn" type="button" title="导出分享图片" aria-label="导出分享图片">${Utils.getIcon('download')}<span>导出</span></button>
+            <button class="footer-action-btn theme-toggle" type="button" title="切换深浅主题" aria-label="切换深浅主题"><span class="icon-moon">${Utils.getIcon('moon')}</span><span class="icon-sun">${Utils.getIcon('sun')}</span></button>
+          </div>
+        </aside>`;
+    }
+  };
+
+  // ══════════════════════════════════════════════
+  // Module: ShareCard（复用原有 buildModel 与 OmniCard 内核）
+  // ══════════════════════════════════════════════
+  const ShareCard = {
+    async render(data) {
+      return OmniCard.render(buildModel(data));
+    },
+    async copyToClipboard(data) {
+      return OmniCard.copy(await this.render(data));
+    },
+    async exportImage(data) {
+      const cvs = await this.render(data);
+      return OmniCard.save(cvs, (host + '_card.png').replace(/[^\w.-]/g, '_'));
+    }
+  };
+
+  // ══════════════════════════════════════════════
+  // Module: InteractionController
+  // ══════════════════════════════════════════════
+  const InteractionController = {
+    bind(shadow, data) {
+      const hostNode = shadow.host;
+      const panel = shadow.querySelector('.panel');
+      const launcher = shadow.querySelector('.launcher');
+      if (!panel || !launcher) return;
+
+      ThemeManager.init(hostNode);
+      const themeBtn = shadow.querySelector('.theme-toggle');
+      if (themeBtn) themeBtn.addEventListener('click', () => ThemeManager.toggle(hostNode));
+      shadow.querySelector('.close').addEventListener('click', () => { panel.hidden = true; launcher.hidden = false; });
+      launcher.addEventListener('click', () => {
+        launcher.hidden = true;
+        panel.hidden = false;
+        if (!lastData || !extractCache || extractCache.href !== location.href) CoreBridge.execute(0);
+      });
+      shadow.querySelector('.refresh').addEventListener('click', () => CoreBridge.execute(0, true));
+
+      // QR Code
+      const qrCanvasHolder = shadow.querySelector('.qr-canvas-holder');
+      if (qrCanvasHolder && data && data.canonical) {
+        if (typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(qrCanvasHolder, { text: data.canonical, width: 110, height: 110, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+          } catch (e) {
+            qrCanvasHolder.innerHTML = `<span style="font-size:10px;color:#ff3b30;">生成失败</span>`;
+          }
+        } else {
+          qrCanvasHolder.innerHTML = `<span style="font-size:10px;color:#ff3b30;">库加载中...</span>`;
+        }
       }
-    });
-  });
 
-  (document.body || document.documentElement).appendChild(hostEl);
+      const handleCopy = async (btn, text) => {
+        if (!btn || !text) return;
+        try { await Utils.copy(text); btn.classList.add('success'); setTimeout(() => btn.classList.remove('success'), 1500); }
+        catch (e) { console.error('复制出错:', e); }
+      };
+
+      const copies = [
+        ['.name-copy-btn', data && data.title],
+        ['.reading-copy-btn', data && data.readingMin + ' 分钟'],
+        ['.lang-copy-btn', data && langLabel(data.lang)],
+        ['.published-copy-btn', data && data.published],
+        ['.updated-copy-btn', data && data.updated],
+        ['.author-copy-btn', data && data.author],
+        ['.elements-copy-btn', data && ('图片 ' + data.imgCount + ' 张 / 链接 ' + data.linkCount + ' 个')],
+        ['.mini-copy-btn', data && data.canonical]
+      ];
+      copies.forEach((pair) => {
+        const btn = shadow.querySelector(pair[0]);
+        if (btn) btn.addEventListener('click', () => handleCopy(btn, pair[1]));
+      });
+
+      // Main copy button（文本 / JSON 切换由 OmniExporter 注入）
+      if (data) OmniExporter.install(shadow, data, toOutputText);
+
+      // Share Card buttons
+      const sharecardCopyBtn = shadow.querySelector('.sharecard-copy-btn');
+      if (sharecardCopyBtn) {
+        sharecardCopyBtn.addEventListener('click', async () => {
+          if (!data) { CoreBridge.execute(0); return; }
+          const span = sharecardCopyBtn.querySelector('span');
+          if (span) span.textContent = '生成中…';
+          try {
+            const ok = await ShareCard.copyToClipboard(data);
+            sharecardCopyBtn.classList.add('success');
+            if (span) span.textContent = OmniCard.label(ok);
+            setTimeout(() => { sharecardCopyBtn.classList.remove('success'); if (span) span.textContent = '复制图片'; }, 2000);
+          } catch (e) {
+            if (span) span.textContent = '失败';
+            setTimeout(() => { if (span) span.textContent = '复制图片'; }, 2000);
+          }
+        });
+      }
+
+      const sharecardExportBtn = shadow.querySelector('.sharecard-export-btn');
+      if (sharecardExportBtn) {
+        sharecardExportBtn.addEventListener('click', async () => {
+          if (!data) { CoreBridge.execute(0); return; }
+          const span = sharecardExportBtn.querySelector('span');
+          if (span) span.textContent = '生成中…';
+          try {
+            await ShareCard.exportImage(data);
+            sharecardExportBtn.classList.add('success');
+            if (span) span.textContent = '已导出';
+            setTimeout(() => { sharecardExportBtn.classList.remove('success'); if (span) span.textContent = '导出'; }, 2000);
+          } catch (e) {
+            if (span) span.textContent = '失败';
+            setTimeout(() => { if (span) span.textContent = '导出'; }, 2000);
+          }
+        });
+      }
+    }
+  };
+
+  // ══════════════════════════════════════════════
+  // Module: CoreBridge（提取 + 翻译 → 重建面板）
+  // ══════════════════════════════════════════════
+  const CoreBridge = {
+    createHost() {
+      let node = document.getElementById(CONFIG.HOST_ID);
+      if (!node) {
+        node = document.createElement('div');
+        node.id = CONFIG.HOST_ID;
+        (document.body || document.documentElement).appendChild(node);
+      }
+      return node.shadowRoot || node.attachShadow({ mode: 'open' });
+    },
+
+    async execute(delay = 0, force = false) {
+      if (STATE.renderTimer) clearTimeout(STATE.renderTimer);
+      STATE.renderTimer = setTimeout(async () => {
+        const shadow = this.createHost();
+        const prevPanel = shadow.querySelector('.panel');
+        const wasOpen = !!(prevPanel && !prevPanel.hidden);
+        if (busy) return;
+        busy = true;
+        const seq = ++renderSeq;
+        try {
+          // 同一页面只抽取一次（URL 变化或手动刷新后失效）
+          if (force || !extractCache || extractCache.href !== location.href) {
+            extractCache = { href: location.href, data: extract() };
+          }
+          const data = extractCache.data;
+
+          // 翻译：标题 / 摘要 / 正文摘录 / 类型（中文占比高的文本会自动跳过）
+          // 最多等 4 秒，超时先出原文，译文会在缓存里继续沉淀，下次打开即用
+          const tr = (t) => (t ? OmniTranslator.auto(t) : Promise.resolve(t));
+          const trTask = Promise.all([Promise.resolve(data.title), tr(data.desc), tr(data.excerpt), tr(data.type)]);
+          const trCap = new Promise((r) => setTimeout(() => r(null), 4000));
+          const iconTask = (extractCache.icon !== undefined && !force) ? Promise.resolve(extractCache.icon) : pickIcon(data.image);
+          const [trRes, icon] = await Promise.all([Promise.race([trTask, trCap]), iconTask]);
+          if (seq !== renderSeq) return;   // 期间又触发了新渲染，丢弃这次结果
+          extractCache.icon = icon;
+          const [tTitle, tDesc, tExcerpt, tType] = trRes || [data.title, data.desc, data.excerpt, data.type];
+
+          const shown = Object.assign({}, data, {
+            title: tTitle || data.title,
+            desc: tDesc,
+            excerpt: tExcerpt,
+            type: tType || data.type,
+            image: icon
+          });
+
+          shadow.innerHTML = View.build(shown);
+          InteractionController.bind(shadow, shown);
+          try { OmniLink.attach(shadow); } catch (e) { /* 忽略 */ }
+          try { OmniMemo.attach(shadow); } catch (e) { /* 忽略 */ }
+          lastData = shown;
+
+          const panel = shadow.querySelector('.panel');
+          const launcher = shadow.querySelector('.launcher');
+          if (panel && launcher) { panel.hidden = !wasOpen; launcher.hidden = wasOpen; }
+        } catch (err) {
+          console.error('[UniversalCard] 面板渲染失败:', err);
+          const msg = String((err && err.message) || err || '').replace(/[<>&]/g, '').slice(0, 120);
+          shadow.innerHTML = View.build(null).replace(
+            '<p class="desc-text">正在提取并翻译本页信息…</p>',
+            '<p class="desc-text">生成失败：' + esc(msg) + '</p>'
+          );
+          InteractionController.bind(shadow, null);
+          try { OmniLink.attach(shadow); } catch (e) { /* 忽略 */ }
+          try { OmniMemo.attach(shadow); } catch (e) { /* 忽略 */ }
+          const panel = shadow.querySelector('.panel');
+          const launcher = shadow.querySelector('.launcher');
+          if (panel && launcher) { panel.hidden = !wasOpen; launcher.hidden = wasOpen; }
+        } finally {
+          busy = false;
+        }
+      }, delay);
+    }
+  };
+
+  // ══════════════════════════════════════════════
+  // Bootstrap：先挂启动器（面板骨架隐藏），点开时再提取
+  // ══════════════════════════════════════════════
+  const shadow = CoreBridge.createHost();
+  shadow.innerHTML = View.build(null);
+  InteractionController.bind(shadow, null);
   try { OmniLink.attach(shadow); } catch (e) { /* 忽略 */ }
   try { OmniMemo.attach(shadow); } catch (e) { /* 忽略 */ }
+
+  // SPA 路由变化后缓存失效
+  const invalidate = () => { if (extractCache && extractCache.href !== location.href) extractCache = null; };
+  window.addEventListener('popstate', invalidate);
+  window.addEventListener('hashchange', invalidate);
 })();
 
 // ============================================================
@@ -9327,7 +10152,7 @@ const OmniLink = (function () {
 // ============================================================
 (function () {
   'use strict';
-  const hosts = () => document.querySelectorAll('[id$="-extractor-host"]');
+  const hosts = () => document.querySelectorAll('[id$="-extractor-host"], #universal-card-host');
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' && e.key !== 'Esc') return;
