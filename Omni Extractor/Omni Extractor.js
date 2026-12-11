@@ -6,12 +6,12 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.12.08
-// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.08 · 许可 MIT。
-// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.08 · License MIT.
-// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.08 · 授權 MIT。
-// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.08 · ライセンス MIT。
-// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.08 · 라이선스 MIT.
+// @version            2026.12.11
+// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.11 · 许可 MIT。
+// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.11 · License MIT.
+// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.11 · 授權 MIT。
+// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.11 · ライセンス MIT。
+// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.11 · 라이선스 MIT.
 // @author             shanye
 // @category           工具
 // @supportURL         https://forum.qoder.com/
@@ -47,6 +47,7 @@
 // @connect      cdn2.epicgames.com
 // @connect      api.github.com
 // @connect      github.com
+// @connect      cdn.jsdelivr.net
 // @connect      avatars.githubusercontent.com
 // @connect      *
 // @connect      fanyi-api.baidu.com
@@ -62,7 +63,7 @@
 //  Omni Extractor — 内置说明文档（随脚本分发；完整版见同目录「Omni Extractor 说明.md」）
 // ════════════════════════════════════════════════════════════════════════════
 //  脚本分类：工具 / 网页信息提取（用户脚本 · Tampermonkey / ScriptCat / Violentmonkey）
-//  版本号  ：2026.12.08
+//  版本号  ：2026.12.11
 //  许可协议：MIT
 //  作者    ：shanye
 //  运行时机：document-idle
@@ -103,6 +104,11 @@
 //  【分享卡片】1125×2436 PNG（iPhone X @3x），含品牌头、图标标题、指标卡、文本/键值/标签/
 //            列表/语言条区块、二维码与日期戳；复制走「剪贴板 → 系统分享面板 → 长按保存」降级链。
 //
+//  【字体】面板、分享卡片与兜底提示统一走 Apple 字体栈 OMNI_FONT_SANS / OMNI_FONT_MONO：
+//          SF Pro Display（拉丁 / 数字）→ SF Pro SC、PingFang SC（中文）→ SF Mono（等宽）；
+//          非 Apple 设备由 OmniFont 从 jsDelivr 预取 Apple 官方 woff2（ArrayBuffer + FontFace，
+//          macOS / iOS 自带 PingFang SC 故跳过中文下载，首屏最多等待 4 秒），面板与导出 PNG 的字形、字重完全一致。
+//
 //  【翻译】英文内容自动译为中文；引擎顺序 百度 → 腾讯云 TMT → 腾讯交互翻译 → 微软 Edge → Google，
 //          其中 腾讯交互翻译 / 微软 Edge / Google 免密钥恒可用，未配密钥的引擎自动跳过；
 //          失败自动降级、每引擎重试 1 次、连续失败 2 次熔断 60 秒、结果缓存 300 条；
@@ -118,7 +124,7 @@
 //                      omni_memo:<url>、omni_link:<url>
 //
 //  【结构】顶层共享模块：TRANSLATE_CONFIG / GITHUB_CONFIG / applyStoredConfig / OmniTranslator /
-//          OmniExporter / OmniConfig / OmniDesign / OmniCard / OmniTheme / OmniPanelFallback /
+//          OMNI_FONT / OmniFont / OmniExporter / OmniConfig / OmniDesign / OmniCard / OmniTheme / OmniPanelFallback /
 //          OmniMemo / OmniLink / wrapCardMemo / wrapCardLink；每个平台一个独立 IIFE：
 //          Module 1 CONFIG → 2 STATE → 3 Utils → 4 Extractor → 5 ThemeManager → 6 View →
 //          7 ShareCard → 8 InteractionController → 9 CoreBridge → 10 PageObserver；
@@ -134,6 +140,147 @@
 //    · 抽取或渲染异常时统一显示「解析失败」兜底面板（OmniPanelFallback）。
 // ════════════════════════════════════════════════════════════════════════════
 
+
+// ============================================================
+// 统一字体层 OmniFont — 面板 / 分享卡片 / 兜底提示共用一套 Apple 字体栈
+//   · 栈：SF Pro Display（拉丁与数字）→ SF Pro SC（中文，即 Apple PingFang SC）
+//         → -apple-system / PingFang SC / Hiragino Sans GB / 微软雅黑
+//   · 非 Apple 设备从 jsDelivr 取 Apple 官方 SF Pro / PingFang woff2，用
+//     ArrayBuffer + FontFace 注入 document.fonts：不写 <style>、不受页面 CSP 限制、
+//     也不会像 CSS @font-face 直连 apple.com 那样被防盗链 404。
+//   · macOS / iOS 自带 PingFang SC，跳过中文下载；Windows / Linux / Android 补齐三套字族。
+//   · 首屏最多等 READY_MS 毫秒，超时先以回退字体渲染，字体到位后自动替换。
+// ============================================================
+const OMNI_FONT_SANS = '"SF Pro Display", "SF Pro SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Helvetica, Arial, "Microsoft YaHei", sans-serif';
+const OMNI_FONT_MONO = '"SF Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+
+const OmniFont = (function () {
+  'use strict';
+
+  const READY_MS = 3000;
+  const BASE = 'https://cdn.jsdelivr.net/npm';
+  const FACES = [
+    // SF Pro Display · 拉丁字母 / 数字 / 标点（Apple 官方 woff2 副本）
+    { family: 'SF Pro Display', weight: '400', url: BASE + '/sf-pro@1.0.4/font/woff2/sf-pro-display_regular.woff2' },
+    { family: 'SF Pro Display', weight: '500', url: BASE + '/sf-pro@1.0.4/font/woff2/sf-pro-display_medium.woff2' },
+    { family: 'SF Pro Display', weight: '600', url: BASE + '/sf-pro@1.0.4/font/woff2/sf-pro-display_semibold.woff2' },
+    { family: 'SF Pro Display', weight: '650', url: BASE + '/sf-pro@1.0.4/font/woff2/sf-pro-display_semibold.woff2' },
+    { family: 'SF Pro Display', weight: '700', url: BASE + '/sf-pro@1.0.4/font/woff2/sf-pro-display_bold.woff2' },
+    // SF Pro SC · 中文（Apple PingFang SC；拉丁仍优先走 Display）
+    { family: 'SF Pro SC', weight: '400', url: BASE + '/@minicdn/webfonts-pingfang@0.1.0-beta/fonts/SF-Pro-SC/v1/PingFangSC-Regular.woff2' },
+    { family: 'SF Pro SC', weight: '500', url: BASE + '/@minicdn/webfonts-pingfang@0.1.0-beta/fonts/SF-Pro-SC/v1/PingFangSC-Medium.woff2' },
+    { family: 'SF Pro SC', weight: '600', url: BASE + '/@minicdn/webfonts-pingfang@0.1.0-beta/fonts/SF-Pro-SC/v1/PingFangSC-Semibold.woff2' },
+    { family: 'SF Pro SC', weight: '650', url: BASE + '/@minicdn/webfonts-pingfang@0.1.0-beta/fonts/SF-Pro-SC/v1/PingFangSC-Semibold.woff2' },
+    // SF Mono · 等宽标签与错误信息
+    { family: 'SF Mono', weight: '400', url: BASE + '/sf-mono@1.0.0/sfmono-regular-webfont.woff2' },
+    { family: 'SF Mono', weight: '500', url: BASE + '/sf-mono@1.0.0/sfmono-medium-webfont.woff2' },
+    { family: 'SF Mono', weight: '600', url: BASE + '/sf-mono@1.0.0/sfmono-semibold-webfont.woff2' }
+  ];
+  const PLATFORM = /^(store\.steampowered\.com|play\.google\.com|apps\.apple\.com|testflight\.apple\.com|store\.epicgames\.com|github\.com)$/i;
+
+  const buffers = Object.create(null);   // URL → Promise<ArrayBuffer>
+  const faces = Object.create(null);     // 字重|URL → Promise<boolean>
+  let started = null;
+
+  const canInject = () => typeof document !== 'undefined' && !!document.fonts && typeof FontFace === 'function';
+
+  // 个别脚本管理器会忽略 responseType，把二进制回成字符串，这里统一成 ArrayBuffer
+  const toBuffer = (value) => {
+    if (!value) return null;
+    if (typeof value === 'string') {
+      const bytes = new Uint8Array(value.length);
+      for (let i = 0; i < value.length; i++) bytes[i] = value.charCodeAt(i) & 255;
+      return bytes.buffer;
+    }
+    if (value instanceof ArrayBuffer) return value;
+    if (ArrayBuffer.isView(value)) return value.buffer;
+    return null;
+  };
+
+  const fetchBuffer = (url) => {
+    if (buffers[url]) return buffers[url];
+    buffers[url] = new Promise((resolve, reject) => {
+      const fail = (why) => reject(new Error('[OmniFont] ' + why + ' ' + url));
+      if (typeof GM_xmlhttpRequest === 'function') {
+        try {
+          GM_xmlhttpRequest({
+            method: 'GET',
+            url: url,
+            responseType: 'arraybuffer',
+            timeout: 20000,
+            onload: (r) => {
+              const body = toBuffer(r && r.response);
+              if (r.status >= 200 && r.status < 300 && body) resolve(body);
+              else fail('HTTP ' + r.status);
+            },
+            onerror: () => fail('network'),
+            ontimeout: () => fail('timeout')
+          });
+        } catch (e) { fail((e && e.message) || e); }
+        return;
+      }
+      if (typeof fetch === 'function') {
+        fetch(url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' })
+          .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+          .then(resolve, (e) => fail((e && e.message) || e));
+        return;
+      }
+      fail('no transport');
+    });
+    return buffers[url];
+  };
+
+  const inject = (spec) => {
+    const key = spec.weight + '|' + spec.url;
+    if (faces[key]) return faces[key];
+    faces[key] = (async () => {
+      try {
+        const buffer = await fetchBuffer(spec.url);
+        const face = new FontFace(spec.family, buffer, { weight: spec.weight, style: 'normal' });
+        await face.load();
+        document.fonts.add(face);
+        return true;
+      } catch (e) {
+        console.warn('[OmniFont] 字体加载失败：', spec.url, (e && e.message) || e);
+        return false;
+      }
+    })();
+    return faces[key];
+  };
+
+  const ensure = () => {
+    if (started) return started;
+    if (!canInject()) { started = Promise.resolve(false); return started; }
+    started = (async () => {
+      // 不能用 document.fonts.check() 探测：Chrome 对未安装的字族同样返回 true。
+      // macOS / iOS 自带 PingFang SC（及 Hiragino Sans GB），其余设备一律补齐。
+      const apple = /Mac|iPhone|iPad|iPod/.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
+      const todo = FACES.filter((f) => f.family !== 'SF Pro SC' || !apple);
+      // 并发 3：中文 woff2 单文件近 900KB，并发过高反而拖慢首屏
+      const queue = todo.slice();
+      await Promise.all([0, 1, 2].map(async () => {
+        while (queue.length) { await inject(queue.shift()); }
+      }));
+      return true;
+    })();
+    return started;
+  };
+
+  const ready = (timeout) => Promise.race([
+    ensure(),
+    new Promise((resolve) => setTimeout(() => resolve(false), timeout || READY_MS))
+  ]);
+
+  // 平台页提前预取：面板注入时字体已就位，避免中文由宋体/雅黑闪变
+  try {
+    if (PLATFORM.test(location.hostname)) {
+      if (document.readyState === 'complete') setTimeout(ensure, 0);
+      else window.addEventListener('load', () => setTimeout(ensure, 0), { once: true });
+    }
+  } catch (e) { /* 忽略 */ }
+
+  return { ensure: ensure, ready: ready, sans: OMNI_FONT_SANS, mono: OMNI_FONT_MONO };
+})();
 
 // ============================================================
 // 翻译配置 — 多引擎可选（主: 百度 | 替补A: 腾讯云TMT | 免密钥: 腾讯交互翻译 / 微软 Edge | 兜底: Google）
@@ -909,8 +1056,8 @@ const OmniConfig = (function () {
     const html = `
         <style>
           :host {
-            --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-            --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --sans: ${OMNI_FONT_SANS};
+            --mono: ${OMNI_FONT_MONO};
             --ink: #1D1D1F; --ink-sub: #6E6E73; --ink-faint: #A1A1A6;
             --panel-bg: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.70));
             --card-bg: rgba(255,255,255,.58);
@@ -1347,8 +1494,8 @@ const OmniDesign = (function () {
     :host { all: initial; }
 
     :host {
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: ${OMNI_FONT_SANS};
+      --mono: ${OMNI_FONT_MONO};
       --serif: var(--sans);
 
       --ink: #1D1D1F;
@@ -1794,8 +1941,8 @@ const OmniDesign = (function () {
 const OmniCard = (function () {
   'use strict';
 
-  const F = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif';
-  const MN = '"SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+  const F = OMNI_FONT_SANS;
+  const MN = OMNI_FONT_MONO;
   let W = 750;                              // 当前排版宽度（按内容多少动态缩放）
   const W_BASE = 750, PAD = 40, R = 36;     // 设计基准（375pt 宽 @2x）
   const OUT_W = 1125, OUT_H = 2436;       // 导出尺寸：iPhone X 全屏 375×812 @3x
@@ -2341,6 +2488,8 @@ const OmniCard = (function () {
   // ── 主流程 ──────────────────────────────────────────────
   let _renderChain = Promise.resolve();
   const renderOnce = async (model) => {
+    // 字体未就位时 measureText / 排版都会按回退字体计算，导出后与面板字形不一致
+    try { await OmniFont.ready(); } catch (e) { /* 忽略 */ }
     const m = Object.assign({}, model);
     m.accent = m.accent || '#007AFF';
     m.accent2 = m.accent2 || m.accent;
@@ -2503,7 +2652,7 @@ const OmniCard = (function () {
       + 'display:flex;align-items:center;justify-content:center;padding:18px;';
     const box = document.createElement('div');
     box.style.cssText = 'background:#fff;border-radius:18px;padding:14px 14px 12px;max-width:94vw;max-height:90vh;'
-      + 'overflow:auto;text-align:center;font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;'
+      + 'overflow:auto;text-align:center;font-family:' + OMNI_FONT_SANS + ';'
       + 'box-shadow:0 24px 60px -24px rgba(0,0,0,.5);';
     box.innerHTML = '<div style="font-size:12.5px;font-weight:650;color:#1d1d1f;margin-bottom:8px;">长按图片 &rarr; 存储到照片 / 拷贝</div>'
       + '<img src="' + url + '" style="max-width:82vw;max-height:60vh;display:block;border-radius:10px;margin:0 auto;'
@@ -2565,10 +2714,14 @@ const OmniCard = (function () {
 
   const copy = async (cvs) => {
     // ① 剪贴板：ClipboardItem 里放 Promise（Safari 要求同步构造、在用户手势内调用）
+    // 部分无头/受限环境里 clipboard.write 永不 resolve，2.5s 超时后退到 ②③，避免按钮卡在「生成中…」
     try {
       if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToBlob(cvs) })]);
-        return { ok: true, mode: 'clipboard' };
+        const raced = await Promise.race([
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToBlob(cvs) })]).then(() => 'done'),
+          new Promise((res) => setTimeout(() => res('timeout'), 2500))
+        ]);
+        if (raced === 'done') return { ok: true, mode: 'clipboard' };
       }
     } catch (e) { console.warn('[OmniCard] clipboard image failed:', e); }
 
@@ -2636,10 +2789,10 @@ const OmniPanelFallback = {
     const msg = String((err && err.message) || err || '').replace(/[<>&]/g, '').slice(0, 120);
     return '<aside style="position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;'
       + 'background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;'
-      + 'box-shadow:0 20px 44px -22px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;">'
+      + 'box-shadow:0 20px 44px -22px rgba(0,0,0,.45);font-family:' + OMNI_FONT_SANS + '">'
       + '<div style="font-size:13px;font-weight:650;margin-bottom:6px;">解析失败</div>'
       + '<div style="font-size:12px;line-height:1.5;color:#5b6068;">页面结构可能已改版，刷新后可重试一次。</div>'
-      + '<div style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#8d939c;word-break:break-all;">' + msg + '</div>'
+      + '<div style="margin-top:8px;font-family:' + OMNI_FONT_MONO + ';font-size:10.5px;color:#8d939c;word-break:break-all;">' + msg + '</div>'
       + '</aside>';
   }
 };
@@ -10167,6 +10320,8 @@ const OmniLink = (function () {
 
   let t = null;
   const decorate = function () {
+    // 面板 / 通用卡片一旦注入就开始补字体，避免首帧用雅黑或宋体
+    try { if (typeof OmniFont !== 'undefined') OmniFont.ensure(); } catch (e) { /* 忽略 */ }
     hosts().forEach(function (host) {
       const sr = host.shadowRoot;
       if (!sr) return;
