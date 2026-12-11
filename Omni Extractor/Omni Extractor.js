@@ -6,12 +6,12 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.12.14
-// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.14 · 许可 MIT。
-// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.14 · License MIT.
-// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.14 · 授權 MIT。
-// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.14 · ライセンス MIT。
-// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.14 · 라이선스 MIT.
+// @version            2026.12.15
+// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.15 · 许可 MIT。
+// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.15 · License MIT.
+// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.15 · 授權 MIT。
+// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.15 · ライセンス MIT。
+// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.15 · 라이선스 MIT.
 // @author             shanye
 // @category           工具
 // @supportURL         https://forum.qoder.com/
@@ -63,7 +63,7 @@
 //  Omni Extractor — 内置说明文档（随脚本分发；完整版见同目录「Omni Extractor 说明.md」）
 // ════════════════════════════════════════════════════════════════════════════
 //  脚本分类：工具 / 网页信息提取（用户脚本 · Tampermonkey / ScriptCat / Violentmonkey）
-//  版本号  ：2026.12.14
+//  版本号  ：2026.12.15
 //  许可协议：MIT
 //  作者    ：shanye
 //  运行时机：document-idle
@@ -985,34 +985,14 @@ const OmniExporter = (function () {
 // ═══════════════════════════════════════════════════════════
 const OmniPin = (function () {
   const SEL = '.fab, .launcher, .panel, .backdrop';
+  const DRAGS = ['fab', 'launcher'];   // 这两个悬浮球支持拖动
   const TOL = 2;
-  const pinned = new WeakMap();   // 元素 → 复检函数，重复挂载时直接复检而不是重装
-
-  // 找出让 fixed 失效的祖先：transform / filter / perspective / will-change / contain
-  // 都会让它成为 fixed 元素的包含块。找到就说明包围盒不等于视口，需要兜底。
-  function hijacker(el) {
-    let node = el.parentNode;
-    while (node) {
-      if (node.nodeType === 11) { node = node.host || null; continue; }  // 穿过 shadow 边界
-      if (node.nodeType === 1) {
-        let s = null;
-        try { s = getComputedStyle(node); } catch (e) { s = null; }
-        if (s) {
-          if (s.transform && s.transform !== 'none') return node;
-          if (s.filter && s.filter !== 'none') return node;
-          if (s.perspective && s.perspective !== 'none') return node;
-          if (s.willChange && /transform|filter|perspective/.test(s.willChange)) return node;
-          if (s.contain && /paint|layout|strict|content/.test(s.contain)) return node;
-        }
-        if (node === document.documentElement) return null;
-      }
-      node = node.parentNode;
-    }
-    return null;
-  }
+  const POS_KEY = 'omni_pin_positions';
+  const pinned = new WeakMap();       // 元素 → 复检函数
+  const overrides = new WeakMap();    // 元素 → 用户拖到的视口坐标
 
   // 从样式表里读它「本来」声明的 left/right/top/bottom（css 原值，不受包含块影响）。
-  // env()/calc() 里只有 px 项参与计算，这里按 px 相加，够用且不依赖浏览器实现细节。
+  // env()/calc() 里只有 px 项参与计算，按 px 相加，够用且不依赖浏览器实现细节。
   function pxValue(v) {
     if (!v) return null;
     const m = String(v).match(/-?\d+(?:\.\d+)?px/g);
@@ -1073,6 +1053,91 @@ const OmniPin = (function () {
     return out;
   }
 
+  // 找出让 fixed 失效的祖先：transform / filter / perspective / will-change / contain
+  // 都会让它成为 fixed 元素的包含块。找到就说明包围盒不等于视口，需要兜底。
+  function hijacker(el) {
+    let node = el.parentNode;
+    while (node) {
+      if (node.nodeType === 11) { node = node.host || null; continue; }  // 穿过 shadow 边界
+      if (node.nodeType === 1) {
+        let s = null;
+        try { s = getComputedStyle(node); } catch (e) { s = null; }
+        if (s) {
+          if (s.transform && s.transform !== 'none') return node;
+          if (s.filter && s.filter !== 'none') return node;
+          if (s.perspective && s.perspective !== 'none') return node;
+          if (s.willChange && /transform|filter|perspective/.test(s.willChange)) return node;
+          if (s.contain && /paint|layout|strict|content/.test(s.contain)) return node;
+        }
+        if (node === document.documentElement) return null;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  const readPos = () => {
+    try {
+      const v = (typeof GM_getValue === 'function') ? GM_getValue(POS_KEY, null) : null;
+      return v && typeof v === 'object' ? v : {};
+    } catch (e) { return {}; }
+  };
+  const savePos = (key, val) => {
+    try {
+      const all = readPos();
+      all[key] = val;
+      if (typeof GM_setValue === 'function') GM_setValue(POS_KEY, all);
+    } catch (e) {}
+  };
+  const clampXY = (x, y, w, h) => ({
+    left: Math.max(0, Math.min(Math.round(x), Math.max(0, window.innerWidth - w))),
+    top: Math.max(0, Math.min(Math.round(y), Math.max(0, window.innerHeight - h)))
+  });
+
+  // 把「视口坐标」落到元素上：absolute + 文档坐标，滚动时再由监听器补回视口位置
+  function commit(el, t) {
+    el.style.setProperty('position', 'absolute', 'important');
+    el.style.setProperty('right', 'auto', 'important');
+    el.style.setProperty('bottom', 'auto', 'important');
+    if (t.width != null) el.style.setProperty('width', Math.round(t.width) + 'px', 'important');
+    if (t.height != null) el.style.setProperty('height', Math.round(t.height) + 'px', 'important');
+    el.style.setProperty('left', (window.scrollX + t.left) + 'px', 'important');
+    el.style.setProperty('top', (window.scrollY + t.top) + 'px', 'important');
+    for (let i = 0; i < 4; i++) {
+      const r2 = el.getBoundingClientRect();
+      const dx = t.left - r2.left, dy = t.top - r2.top;
+      if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) break;
+      const c2 = getComputedStyle(el);
+      el.style.setProperty('left', ((parseFloat(c2.left) || 0) + dx) + 'px', 'important');
+      el.style.setProperty('top', ((parseFloat(c2.top) || 0) + dy) + 'px', 'important');
+    }
+  }
+
+  function applyOverride(el) {
+    const ov = overrides.get(el);
+    if (!ov) return;
+    const r = el.getBoundingClientRect();
+    const t = clampXY(ov.left, ov.top, r.width, r.height);
+    ov.left = t.left; ov.top = t.top;
+    if (hijacker(el)) { commit(el, t); return; }
+    // 没被劫持：留着 fixed 更省事，滚动时它自己就跟着视口走
+    el.style.setProperty('position', 'fixed', 'important');
+    el.style.setProperty('right', 'auto', 'important');
+    el.style.setProperty('bottom', 'auto', 'important');
+    el.style.setProperty('left', t.left + 'px', 'important');
+    el.style.setProperty('top', t.top + 'px', 'important');
+  }
+
+  function restorePos(el, key) {
+    if (overrides.has(el)) return;
+    const p = readPos()[key];
+    if (!p || typeof p.rx !== 'number' || typeof p.ry !== 'number') return;
+    const r = el.getBoundingClientRect();
+    const xy = clampXY(p.rx * window.innerWidth, p.ry * window.innerHeight, r.width, r.height);
+    overrides.set(el, xy);
+    applyOverride(el);
+  }
+
   function attach(sr) {
     if (!sr || sr.__omniPin) return;
     Object.defineProperty(sr, '__omniPin', { value: true, enumerable: false });
@@ -1080,6 +1145,13 @@ const OmniPin = (function () {
     const scan = () => {
       const list = sr.querySelectorAll(SEL);
       for (let i = 0; i < list.length; i++) pin(list[i]);
+      for (let i = 0; i < DRAGS.length; i++) {
+        const els = sr.querySelectorAll('.' + DRAGS[i]);
+        for (let j = 0; j < els.length; j++) {
+          draggable(els[j], DRAGS[i]);
+          restorePos(els[j], DRAGS[i]);
+        }
+      }
     };
     scan();
     try {
@@ -1088,12 +1160,73 @@ const OmniPin = (function () {
     } catch (e) {}
   }
 
+  function draggable(el, key) {
+    if (!el || el.nodeType !== 1 || el.__omniDrag) return;
+    Object.defineProperty(el, '__omniDrag', { value: true, enumerable: false });
+    el.style.setProperty('touch-action', 'none');
+    el.style.setProperty('cursor', 'grab');
+
+    let st = null, moved = false;
+
+    const onDown = (e) => {
+      if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
+      const r = el.getBoundingClientRect();
+      st = { x: e.clientX, y: e.clientY, left: r.left, top: r.top, id: e.pointerId };
+      moved = false;
+      // 移动/抬起挂在 window 上：拖到元素外面、指针被别的层抢走也收得到
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', onUp, true);
+      window.addEventListener('mouseup', onUp, true);   // 合成事件里可能没有 pointerup
+    };
+    const onMove = (e) => {
+      if (!st) return;
+      // 某些合成拖拽只有 mousemove、没有 pointerup：看到按键已松开就当场收尾
+      if (e.buttons === 0 && moved) { onUp(e); return; }
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!moved) {
+        moved = true;
+        el.style.setProperty('cursor', 'grabbing');
+        el.style.setProperty('transition', 'none', 'important');
+        el.style.setProperty('user-select', 'none');
+      }
+      if (e.cancelable) e.preventDefault();
+      // 位移基于按下时的矩形算，避免边推边修正导致坐标漂移
+      overrides.set(el, { left: st.left + dx, top: st.top + dy });
+      applyOverride(el);
+    };
+    const onUp = (e) => {
+      if (!st) return;
+      const wasMoved = moved;
+      st = null;
+      moved = false;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      window.removeEventListener('mouseup', onUp, true);
+      el.style.removeProperty('transition');
+      el.style.removeProperty('user-select');
+      el.style.setProperty('cursor', 'grab');
+      if (!wasMoved) return;
+      const ov = overrides.get(el);
+      if (ov) {
+        savePos(key, { rx: ov.left / Math.max(1, window.innerWidth), ry: ov.top / Math.max(1, window.innerHeight) });
+      }
+      // 吞掉拖动结束时那次 click，避免拖一下就弹面板
+      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      el.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => el.removeEventListener('click', swallow, true), 400);
+    };
+
+    el.addEventListener('pointerdown', onDown);
+  }
+
   function pin(el) {
     if (!el || el.nodeType !== 1) return;
     const prev = pinned.get(el);
     if (prev) { try { prev(); } catch (e) {} return; }
     const cb = hijacker(el);
-    if (!cb) { pinned.set(el, () => {}); return; }   // 包含块就是视口：fixed 正常，一个内联样式都不写
 
     let anchors = null, queued = false;
     const runningAnim = () => {
@@ -1104,15 +1237,24 @@ const OmniPin = (function () {
     };
     const visible = () => el.isConnected && (el.offsetWidth || el.offsetHeight || el.getClientRects().length);
 
-    // 用「相对包含块的四边距离」还原它本来的设计意图（例如齿轮：左 20、下 22），
-    // 不管包含块被劫持成多大，这些数字都是从元素自身位置反推出来的，仍然准确。
+    const check = () => {
+      if (overrides.get(el)) { applyOverride(el); return; }
+      if (!cb) return;         // 包含块就是视口：fixed 正常，一个内联样式都不写
+      if (!anchors) { ensureAnchors(0); return; }
+      apply();
+    };
+    pinned.set(el, check);
+
+    if (!cb) return;           // 无劫持：只有拖动坐标才需要落到元素上，check 里已处理
+
+    // 用「相对包含块的四边距离」还原它本来的设计意图（例如齿轮：左 20、下 22）。
+    // 优先读样式表里的声明值，读不到才退回实测。
     const capture = () => {
       const d = declaredOffsets(el);
       const r = el.getBoundingClientRect();
       const c = cb.getBoundingClientRect();
       const mL = Math.max(0, Math.round(r.left - c.left)), mR = Math.max(0, Math.round(c.right - r.right));
       const mT = Math.max(0, Math.round(r.top - c.top)), mB = Math.max(0, Math.round(c.bottom - r.bottom));
-      // 声明值优先（它才是设计意图）；缺哪边就退回实测值
       const dL = d.left, dR = d.right, dT = d.top, dB = d.bottom;
       const offL = dL != null ? dL : mL, offR = dR != null ? dR : mR;
       const offT = dT != null ? dT : mT, offB = dB != null ? dB : mB;
@@ -1148,21 +1290,7 @@ const OmniPin = (function () {
       if (Math.abs(r.left - t.left) <= TOL && Math.abs(r.top - t.top) <= TOL
           && (t.width == null || Math.abs(r.width - t.width) <= TOL)
           && (t.height == null || Math.abs(r.height - t.height) <= TOL)) return;
-      el.style.setProperty('position', 'absolute', 'important');
-      el.style.setProperty('right', 'auto', 'important');
-      el.style.setProperty('bottom', 'auto', 'important');
-      if (t.width != null) el.style.setProperty('width', Math.round(t.width) + 'px', 'important');
-      if (t.height != null) el.style.setProperty('height', Math.round(t.height) + 'px', 'important');
-      el.style.setProperty('left', (window.scrollX + t.left) + 'px', 'important');
-      el.style.setProperty('top', (window.scrollY + t.top) + 'px', 'important');
-      for (let i = 0; i < 4; i++) {
-        const r2 = el.getBoundingClientRect();
-        const dx = t.left - r2.left, dy = t.top - r2.top;
-        if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) break;
-        const c2 = getComputedStyle(el);
-        el.style.setProperty('left', ((parseFloat(c2.left) || 0) + dx) + 'px', 'important');
-        el.style.setProperty('top', ((parseFloat(c2.top) || 0) + dy) + 'px', 'important');
-      }
+      commit(el, t);
     };
 
     // 采信锚点前先等布局稳定：首帧 / 入场动画里量到的矩形可能还是 0 或半途位置
@@ -1199,12 +1327,6 @@ const OmniPin = (function () {
       }, 40);
       return false;
     };
-
-    const check = () => {
-      if (!anchors) { ensureAnchors(0); return; }
-      apply();
-    };
-    pinned.set(el, check);
 
     const onMove = () => {
       if (queued) return;
