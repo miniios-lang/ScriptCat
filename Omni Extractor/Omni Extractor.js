@@ -1,4 +1,4 @@
-// ==UserScript==
+﻿// ==UserScript==
 // @name               Omni Extractor
 // @name:en            Omni Extractor
 // @name:zh-CN         Omni Extractor
@@ -6,12 +6,12 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.12.11
-// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.11 · 许可 MIT。
-// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.11 · License MIT.
-// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.11 · 授權 MIT。
-// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.11 · ライセンス MIT。
-// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.11 · 라이선스 MIT.
+// @version            2026.12.12
+// @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.12 · 许可 MIT。
+// @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.12 · License MIT.
+// @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.12 · 授權 MIT。
+// @description:ja     【カテゴリ：ツール / Web 情報抽出】7-in-1 メタデータ抽出ツール —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意ページをワンクリックでカード化。ページを自動検出し、名前・開発者・出版社・価格・割引・セール終了日・評価・スクリーンショット・言語・実績・DLC・リリース日などの完全なメタデータを抽出。Apple スタイルのフローティングパネルと QR コード付き Canvas 共有カードを生成し、テキスト/JSON コピー、画像のコピーと書き出し、日英自動翻訳、ダーク/ライトテーマ、メモとカスタムリンクに対応。各プラットフォームはホスト名ベースのルーティングで独立した IIFE スコープで動作。バージョン 2026.12.12 · ライセンス MIT。
+// @description:ko     [분류: 도구 / 웹 정보 추출] 7-in-1 메타데이터 추출기 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 모든 웹 페이지 원클릭 카드. 페이지를 자동 감지하여 이름, 개발자, 퍼블리셔, 가격, 할인, 할인 종료일, 평점, 스크린샷, 언어, 업적, DLC, 출시일 등 전체 메타데이터를 추출하고, Apple 스타일 플로팅 패널과 QR 코드가 포함된 Canvas 공유 카드를 생성합니다. 텍스트/JSON 복사, 이미지 복사 및 내보내기, 한중 자동 번역, 다크/라이트 테마, 메모 및 사용자 지정 링크를 지원하며, 각 플랫폼은 호스트명 기반 라우팅으로 독립 IIFE 스코프에서 실행됩니다. 버전 2026.12.12 · 라이선스 MIT.
 // @author             shanye
 // @category           工具
 // @supportURL         https://forum.qoder.com/
@@ -63,7 +63,7 @@
 //  Omni Extractor — 内置说明文档（随脚本分发；完整版见同目录「Omni Extractor 说明.md」）
 // ════════════════════════════════════════════════════════════════════════════
 //  脚本分类：工具 / 网页信息提取（用户脚本 · Tampermonkey / ScriptCat / Violentmonkey）
-//  版本号  ：2026.12.11
+//  版本号  ：2026.12.12
 //  许可协议：MIT
 //  作者    ：shanye
 //  运行时机：document-idle
@@ -2097,25 +2097,52 @@ const OmniCard = (function () {
     img.src = url;
   });
 
-  const genQR = (url) => new Promise((resolve) => {
+  // 二维码：按整数像素逐模块重绘 + 4 模块静区，避免圆角裁切与扫描失败
+  const QR_QUIET = 4;    // 静区宽度（模块数）
+  const QR_PAD = 12;     // 卡片内二维码四周留白（pt）
+  const QR_BOX = 144;    // 二维码绘制边长（pt）
+
+  const genQR = (url, size) => new Promise((resolve) => {
     if (typeof QRCode === 'undefined' || !url) return resolve(null);
+    const px = size || QR_BOX;
     try {
       const holder = document.createElement('div');
-      new QRCode(holder, { text: url, width: 220, height: 220, colorDark: '#1D1D1F', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+      const inst = new QRCode(holder, { text: url, width: px, height: px, colorDark: '#1D1D1F', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
       setTimeout(() => {
+        const model = inst && (inst._oQRCode || inst._oQrCode);
+        if (model && typeof model.getModuleCount === 'function' && typeof model.isDark === 'function') {
+          const n = model.getModuleCount();
+          const total = n + QR_QUIET * 2;
+          let unit = Math.ceil(px / total);
+          if (unit * total > 168) unit = Math.max(2, Math.floor(168 / total));
+          const side = unit * total;
+          const nc = document.createElement('canvas');
+          nc.width = nc.height = side;
+          const x = nc.getContext('2d');
+          x.fillStyle = '#FFFFFF';
+          x.fillRect(0, 0, side, side);
+          x.fillStyle = '#1D1D1F';
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              if (!model.isDark(r, c)) continue;
+              x.fillRect((c + QR_QUIET) * unit, (r + QR_QUIET) * unit, unit, unit);
+            }
+          }
+          return resolve(nc);
+        }
         const c = holder.querySelector('canvas');
         if (c) return resolve(c);
         const im = holder.querySelector('img');
         if (im) {
           const nc = document.createElement('canvas');
-          nc.width = nc.height = 220;
+          nc.width = nc.height = px;
           const x = nc.getContext('2d');
           const ni = new Image();
-          ni.onload = () => { x.drawImage(ni, 0, 0, 220, 220); resolve(nc); };
+          ni.onload = () => { x.drawImage(ni, 0, 0, px, px); resolve(nc); };
           ni.onerror = () => resolve(null);
           ni.src = im.src;
         } else resolve(null);
-      }, 600);
+      }, 300);
     } catch (e) { resolve(null); }
   });
 
@@ -2424,17 +2451,17 @@ const OmniCard = (function () {
 
   const bQr = (ctx, y, m, draw) => {
     if (!m._qr) return 0;
-    const tile = 172, inner = 140, tx = (W - tile) / 2;
+    const qw = m._qr.width || QR_BOX;
+    const tile = qw + QR_PAD * 2, tx = (W - tile) / 2;
     if (draw) {
       ctx.save();
       ctx.shadowColor = 'rgba(16,24,40,0.12)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
-      ctx.fillStyle = '#FFFFFF'; rr(ctx, tx, y, tile, tile, 24); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; rr(ctx, tx, y, tile, tile, 20); ctx.fill();
       ctx.restore();
-      ctx.strokeStyle = LINE; ctx.lineWidth = 1; rr(ctx, tx, y, tile, tile, 24); ctx.stroke();
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1; rr(ctx, tx, y, tile, tile, 20); ctx.stroke();
       ctx.save();
-      rr(ctx, tx + (tile - inner) / 2, y + (tile - inner) / 2, inner, inner, 12); ctx.clip();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(m._qr, tx + (tile - inner) / 2, y + (tile - inner) / 2, inner, inner);
+      ctx.drawImage(m._qr, Math.round(tx + QR_PAD), Math.round(y + QR_PAD), qw, qw);
       ctx.restore();
     }
     let h = tile;
@@ -2496,7 +2523,7 @@ const OmniCard = (function () {
 
     const [icon, qr] = await Promise.all([
       loadImage(m.icon),
-      m.qr ? genQR(m.qr) : Promise.resolve(null)
+      m.qr ? genQR(m.qr, QR_BOX) : Promise.resolve(null)
     ]);
     m._icon = icon; m._qr = qr;
 
