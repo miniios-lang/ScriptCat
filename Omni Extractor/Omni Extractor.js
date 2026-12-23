@@ -6,7 +6,7 @@
 // @name:ja            Omni Extractor
 // @name:ko            Omni Extractor
 // @namespace          shanye
-// @version            2026.12.15
+// @version            2026.12.23
 // @description        【脚本分类：工具 / 网页信息提取】七合一元数据提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意网页一键成卡。自动识别页面并提取完整元数据（名称、开发者、发行商、价格、折扣、优惠截止、评分、截图、语言、成就、DLC、发行日期等），生成 Apple 风格浮动面板与 Canvas 分享卡片（含二维码），支持文本/JSON 一键复制、图片复制与导出、中英自动翻译、深浅主题切换、备注与自定义链接；各平台独立 IIFE 作用域按域名自动路由，互不干扰。版本 2026.12.15 · 许可 MIT。
 // @description:en     [Category: Utility / Web Metadata Extraction] 7-in-1 metadata extractor — Steam, Google Play, App Store, TestFlight, Epic Games, GitHub + one-click card for any web page. Auto-detects the page and extracts full metadata (name, developer, publisher, price, discount, sale end date, ratings, screenshots, languages, achievements, DLC, release date, etc.), renders an Apple-style floating panel and a Canvas share card with QR code; supports text/JSON copy, image copy & export, automatic EN→ZH translation, dark/light theme, memo and custom link; each platform runs in its own isolated IIFE scope with hostname-based routing. Version 2026.12.15 · License MIT.
 // @description:zh-TW  【腳本分類：工具 / 網頁資訊擷取】七合一元數據提取器 —— Steam · Google Play · App Store · TestFlight · Epic Games · GitHub + 任意網頁一鍵成卡。自動識別頁面並提取完整元數據（名稱、開發者、發行商、價格、折扣、優惠截止、評分、截圖、語言、成就、DLC、發行日期等），生成 Apple 風格浮動面板與 Canvas 分享卡片（含二維碼），支援文字/JSON 一鍵複製、圖片複製與匯出、中英自動翻譯、深淺主題切換、備註與自訂連結；各平台獨立 IIFE 作用域按網域自動路由，互不干擾。版本 2026.12.15 · 授權 MIT。
@@ -56,6 +56,7 @@
 // @connect      edge.microsoft.com
 // @connect      api-edge.cognitive.microsofttranslator.com
 // @run-at       document-idle
+// @noframes
 // @license      MIT
 // ==/UserScript==
 
@@ -1849,6 +1850,7 @@ const OmniConfig = (function () {
   }
 
   function mount() {
+    if (window.top !== window.self) return;   // 只挂主文档，避免每个 iframe 都长出一个齿轮
     ensureHost();
     startObserver();
   }
